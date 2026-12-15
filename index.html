@@ -5,11 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fit check</title>
 <meta name="claude:search" content="A clothing fit checker for online shopping: enter your body measurements and the clothes you own, paste or screenshot a size chart from a shop, and see which size fits best. A 3D mannequin built from your measurements wears the garment, coloured where it is tight or loose. It can also load a 3D body scan file and measure it, read size-chart screenshots with AI, make an AI try-on photo and sync to a Google Sheet. Like a virtual fitting room or size calculator.">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ff5000">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Fit check">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +138,7 @@ table.chart .fl input{width:18px;height:18px;min-height:0}
 <div class="scroll"><table class="chart" id="chart"></table></div>
 <div class="acts"><button type="button" id="addRow">Add size</button><button type="button" id="addCol">Add measurement</button></div>
 <h3 style="margin-top:22px">Fill the chart from the shop page</h3>
+<p class="note">Tip: copy a size-chart picture (or take a screenshot with Win+Shift+S) and press Ctrl+V anywhere on this page. AI reads it straight away.</p>
 <label for="paste">Paste the size chart text</label>
 <textarea id="paste" placeholder="尺码 衣长 胸围 肩宽 袖长&#10;M 70 112 50 22&#10;L 72 116 52 23"></textarea>
 <div class="acts">
@@ -979,6 +977,8 @@ $('#cCopy').addEventListener('click',async()=>{try{await navigator.clipboard.wri
 $('#toMe').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toMe=f;showPic($('#toMeImg'),f);idbPut('photo',f).catch(()=>{})});
 $('#toItem').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toItem=f;showPic($('#toItemImg'),f)});
 $('#toGo').addEventListener('click',tryOn);
+document.addEventListener('paste',e=>{if(!$('#check').classList.contains('on'))return;const f=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!f)return;
+ e.preventDefault();const b=f.getAsFile();if(!$('#readAi')||$('#aiBox').hidden){$('#readMsg').textContent='Add a Gemini key in Settings to read pasted pictures.';return}$('#readMsg').scrollIntoView({block:'center'});readWithClaude(b)});
 idbGet('photo').then(f=>{if(f){toMe=f;showPic($('#toMeImg'),f)}}).catch(()=>{});
 sheetSync();
 }
