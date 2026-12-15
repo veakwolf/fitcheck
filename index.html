@@ -128,6 +128,9 @@ table.chart .fl input{width:14px;height:14px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
 pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-height:300px;overflow:auto}
 .ok{color:var(--good)}
+.appbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;font-size:14px;text-align:left}
+.appbox ol{padding-left:20px;margin:10px 0 6px}.appbox li{margin:8px 0;color:var(--mute)}.appbox li button{margin-right:6px}
+.empty .appbox{margin-top:16px;background:var(--bg)}.empty .appbox button{margin-top:0}
 @media(max-width:1000px){.check,.bodyg,.cols{grid-template-columns:minmax(0,1fr)}.stage,.avatar{position:static}.frame{height:70vh}.cards{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
@@ -202,10 +205,21 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <div class="cards" id="bodyCards"></div>
 <div class="avatar">
 <h2>Your model</h2>
-<div class="pic" id="avPic"><span id="avEmpty">Gemini creates a realistic person with your measurements. Every item is then rendered on them.</span><img id="avImg" alt="Your AI model" hidden><div class="busy" id="avBusy" hidden><div class="spin"></div><span>Creating…</span></div></div>
+<div class="pic" id="avPic"><span id="avEmpty" style="padding:20px">Gemini creates a realistic person with your measurements. Every item is then rendered on them.</span><img id="avImg" alt="Your AI model" hidden><div class="busy" id="avBusy" hidden><div class="spin"></div><span>Creating…</span></div></div>
 <label class="f" for="avDesc">Looks (optional)</label><input id="avDesc" placeholder="e.g. short dark hair, light skin, 25 years old">
 <div class="acts" style="margin-top:12px"><button type="button" class="acc" id="avGo">Create my model</button><button type="button" id="avRef">Use a photo of me</button><input type="file" id="avRefF" accept="image/*" hidden></div>
 <p class="msg" id="avMsg"></p>
+<div id="avApp" class="appbox" hidden>
+<b>Make it in the Gemini app</b>
+<ol>
+<li><button type="button" id="avCopyP">Copy prompt and open Gemini</button></li>
+<li id="avRefStep"><button type="button" id="avCopyRef">Copy my photo</button> then paste it into Gemini too.</li>
+<li>Paste the prompt, send it, and wait for the picture.</li>
+<li>Right-click Gemini's picture → <b>Copy image</b>, come back here and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+</ol>
+<button type="button" class="ghost" id="avUseApi">Use the API key instead</button>
+</div>
+<button type="button" class="ghost" id="avUseApp" hidden>Use the Gemini app instead</button>
 </div>
 </div>
 <details style="margin-top:28px"><summary>Measure yourself from a 3D scan file (GLB, OBJ, PLY, STL)</summary>
@@ -571,23 +585,36 @@ function buildWords(){
  const bits=[H&&`${H} cm tall`,Wt&&`${Wt} kg`,t.chest&&`chest ${t.chest} cm around`,p.waist&&`waist ${p.waist} cm around`,p.hip&&`hips ${p.hip} cm around`,t.shoulder&&`shoulders ${t.shoulder} cm wide`,p.inseam&&`inseam ${p.inseam} cm`,p.thigh&&`thighs ${p.thigh} cm around`].filter(Boolean);
  return{build,txt:bits.join(', ')};
 }
+function avatarPrompt(hasRef){
+ const bw=buildWords();
+ return `Create a photorealistic full-body studio photo of one adult ${B.sex==='woman'?'woman':'man'}, front view, standing straight in a relaxed pose with arms slightly away from the body, feet hip-width apart, neutral friendly expression. Plain light grey seamless studio background, soft even light. The whole body from head to shoes is visible with a little space around it. Vertical 3:4 portrait framing.
+Body: ${bw.txt}. Overall build: ${bw.build}. The proportions must look like a real person with exactly these measurements; do not idealise or slim the body.
+Clothing: a plain fitted heather-grey crew-neck T-shirt, fitted black shorts above the knee, plain white sneakers.
+${B.desc?'Appearance: '+B.desc+'.':''}${hasRef?' Use the attached photo only as a reference for the face, hair and skin tone; the body must follow the measurements above.':''}
+No text, no logos, no watermark.`;
+}
+const quotaErr=e=>/quota|RESOURCE_EXHAUSTED|limit: 0|billing/i.test(String(e&&e.message||e));
+function errText(e){return quotaErr(e)?"Your API key can't make pictures: Google gives free API keys an image limit of 0, and Google AI Plus or Pro covers the Gemini app, not the API. Use the Gemini app instead, or turn on billing for this key in Google AI Studio (a few cents per picture).":String(e&&e.message||e).slice(0,300)}
+function setApp(on){cfg.useApp=on;const o=Object.assign({},cfg);delete o._auto;try{localStorage.setItem(CFG,JSON.stringify(o))}catch(e){}showAvatar();if(cur()==='check')updatePhoto()}
+async function toPng(src){const u=typeof src==='string'?src:URL.createObjectURL(src);const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});
+ const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return new Promise(ok=>c.toBlob(ok,'image/png'))}
+async function copyImg(src,btn){try{const b=await toPng(src);await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);if(btn)btn.textContent='Copied ✓'}catch(e){if(btn)btn.textContent='Could not copy'}}
+async function copyPrompt(t,btn){try{await navigator.clipboard.writeText(t);if(btn)btn.textContent='Copied ✓'}catch(e){if(btn)btn.textContent='Could not copy'}window.open('https://gemini.google.com/app','_blank','noopener')}
+const blobToUrl=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+async function setAvatarImage(blob){avatar={img:await blobToUrl(blob),hash:avHash(),at:Date.now()};await idbPut('avatar',avatar);showAvatar();$('#avMsg').textContent='Model saved. Items will be shown on this model.'}
 async function makeAvatar(){
- const m=$('#avMsg');if(!gKey()){m.innerHTML='Add your Gemini key in <a href="#settings">Settings</a> first.';return}
+ const m=$('#avMsg');if(!gKey()){setApp(true);return}
  const me=B.me||{};if(!me.height){m.textContent='Enter at least your height first.';return}
  $('#avBusy').hidden=false;$('#avGo').disabled=true;m.textContent='This takes about 20–40 seconds.';
  try{
-  const bw=buildWords(),ref=B.refPhoto?await idbGet('refphoto'):null;
-  const prompt=`Create a photorealistic full-body studio photo of one adult ${B.sex==='woman'?'woman':'man'}, front view, standing straight in a relaxed pose with arms slightly away from the body, feet hip-width apart, neutral friendly expression. Plain light grey seamless studio background, soft even light. The whole body from head to shoes is visible with a little space around it. Vertical 3:4 portrait framing.
-Body: ${bw.txt}. Overall build: ${bw.build}. The proportions must look like a real person with exactly these measurements; do not idealise or slim the body.
-Clothing: a plain fitted heather-grey crew-neck T-shirt, fitted black shorts above the knee, plain white sneakers.
-${B.desc?'Appearance: '+B.desc+'.':''}${ref?' Use the attached photo only as a reference for the face, hair and skin tone; the body must follow the measurements above.':''}
-No text, no logos, no watermark.`;
-  const url=await gemImage(prompt,ref?[ref]:[]);
+  const ref=B.refPhoto?await idbGet('refphoto'):null;
+  const url=await gemImage(avatarPrompt(!!ref),ref?[ref]:[]);
   avatar={img:url,hash:avHash(),at:Date.now()};await idbPut('avatar',avatar);showAvatar();m.textContent='Done. Items will be rendered on this model.';
- }catch(e){m.textContent='Could not create it: '+(e&&e.message||e)}
+ }catch(e){m.textContent=errText(e);if(quotaErr(e))setApp(true)}
  finally{$('#avBusy').hidden=true;$('#avGo').disabled=false}
 }
 function showAvatar(){
+ const app=!!cfg.useApp||!gKey();$('#avApp').hidden=!app;$('#avUseApp').hidden=app;$('#avGo').hidden=app;$('#avUseApi').hidden=!gKey();$('#avRefStep').hidden=!B.refPhoto;
  const has=!!(avatar&&avatar.img);$('#avImg').hidden=!has;$('#avEmpty').hidden=has;if(has)$('#avImg').src=avatar.img;
  $('#avGo').textContent=has?'Create again':'Create my model';
  if(has&&avatar.hash!==avHash())$('#avMsg').textContent='Your measurements changed since this model was made. Create it again to match.';
@@ -613,32 +640,43 @@ function fitWords(res,row){
 }
 const renderKey=row=>'r|'+I.id+'|'+hash(JSON.stringify([row.s,row.v,I.chart.flat,I.cat,I.cut,avatar&&avatar.hash,I.photoAt||0]));
 async function doRender(force){
- const row=I.chart.rows[sel];if(!row||!avatar||!prodBlob||!gKey())return;
+ const row=I.chart.rows[sel];if(!row||!avatar||!prodBlob)return;if(cfg.useApp||!gKey())return appSteps(row);
  const key=renderKey(row);
  if(!force){const c=await idbGet(key);if(c){showRender(c);return}}
  $('#busy').hidden=false;const t0=Date.now(),tick=setInterval(()=>{$('#busyT').textContent='Rendering size '+row.s+' on your model… '+Math.round((Date.now()-t0)/1000)+' s'},500);
  try{
+  const prompt=renderPrompt(row);
+  const url=await gemImage(prompt,[avatar.img,prodBlob]);await idbPut(key,url);if(I.chart.rows[sel]===row)showRender(url);
+ }catch(e){if(quotaErr(e)){cfg.useApp=true;setApp(true)}else renderEmpty('Could not render',esc(errText(e)),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
+ finally{clearInterval(tick);$('#busy').hidden=true;$('#busyT').textContent='Rendering…'}
+}
+function renderPrompt(row){
   const res=analyze(I,row,null);
   const other=isTop(I.cat)?'plain black straight trousers and the same white sneakers':'the same grey T-shirt, untucked, and the same white sneakers';
-  const prompt=`Photo 1 shows a person. Photo 2 shows a clothing item from an online shop.
+  return `Photo 1 shows a person. Photo 2 shows a clothing item from an online shop.
 Make a new photorealistic full-body photo of exactly the same person: same face, hair, skin, body shape and proportions, same pose, same grey studio background and light. Dress them in the item from photo 2, worn with ${other}.
 Copy the item's colour, fabric, print, logos and details exactly from photo 2. Ignore any model, mannequin, text or background in photo 2.
 How it must fit, from real measurements of this size against this person: ${fitWords(res,row)}
 Do not make it fit better or worse than that. Show realistic drape, folds and length for this amount of room. Whole body visible, vertical 3:4 framing. No text.`;
-  const url=await gemImage(prompt,[avatar.img,prodBlob]);await idbPut(key,url);if(I.chart.rows[sel]===row)showRender(url);
- }catch(e){renderEmpty('Could not render',esc(e&&e.message||e),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
- finally{clearInterval(tick);$('#busy').hidden=true;$('#busyT').textContent='Rendering…'}
 }
 function showRender(url){$('#render').src=url;$('#render').hidden=false;$('#renderEmpty').hidden=true;$('#photoActs').hidden=false}
 function renderEmpty(h,t,btn){$('#render').hidden=true;$('#photoActs').hidden=true;const e=$('#renderEmpty');e.hidden=false;e.innerHTML=`<h3>${h}</h3><p>${t}</p>${btn||''}`}
+function appSteps(row){
+ active='render';chartZone();photoZone();
+ renderEmpty('Size '+esc(row.s)+' in the Gemini app','',`<div class="appbox"><ol>
+<li><button type="button" id="apPrompt">Copy prompt and open Gemini</button> paste it into a new chat.</li>
+<li><button type="button" id="apModel">Copy model picture</button> paste it into the same message.</li>
+<li><button type="button" id="apProd">Copy product photo</button> paste it too, then send.</li>
+<li>Right-click Gemini's picture → <b>Copy image</b>, come back and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol></div>`+(gKey()?'<button type="button" class="ghost" id="apApi">Use the API key instead</button>':''));
+}
 async function updatePhoto(){
  const row=I.chart.rows[sel];
- if(!gKey())return renderEmpty('See it on a model','Add your Gemini key and the item will be rendered on a realistic model with your measurements.','<a class="btn" href="#settings">Open Settings</a>');
  if(!avatar)return renderEmpty('Create your model first','Gemini makes a realistic person with your measurements, once.','<a class="btn" href="#body">Go to My body</a>');
  if(!row)return renderEmpty('Add the size chart','Paste the shop\'s size chart on the right.');
  if(!prodBlob)return renderEmpty('Add a product photo','Copy the item\'s photo in the shop and paste it on the right.');
  const c=await idbGet(renderKey(row));if(c)return showRender(c);
- renderEmpty('Size '+esc(row.s),'Render this size on your model. It takes about 30 seconds.',`<button type="button" class="acc" id="goRender">Render size ${esc(row.s)}</button>`);
+ if(cfg.useApp||!gKey())return appSteps(row);
+ renderEmpty('Size '+esc(row.s),'Render this size on your model. It takes about 30 seconds.',`<button type="button" class="acc" id="goRender">Render size ${esc(row.s)}</button><br><button type="button" class="ghost" id="apUse">Use the Gemini app instead</button>`);
 }
 
 /* ---------- check view ---------- */
@@ -863,6 +901,10 @@ $('#check').addEventListener('click',e=>{const t=e.target.closest('button,[data-
   case'addCol':{const k=keysFor(I.cat).find(k=>!I.chart.cols.includes(k));if(k){I.chart.cols.push(k);drawChart()}break}
   case'readText':{const tx=$('#paste').value;if(parseText(tx)){sel=0;fillItem();refresh();saveDraft();$('#readMsg').textContent='Read '+I.chart.rows.length+' sizes.'}else readChart(null,tx);break}
   case'goRender':doRender(false);break;case'rerender':case'tryAgain':doRender(true);break;
+  case'apPrompt':copyPrompt(renderPrompt(I.chart.rows[sel]),t);break;
+  case'apModel':copyImg(avatar.img,t);break;
+  case'apProd':copyImg(prodBlob,t);break;
+  case'apApi':setApp(false);break;case'apUse':setApp(true);break;
   case'saveItem':{S.items[I.id]=clone(I);put('i_'+I.id,S.items[I.id]);saveDraft();$('#saveMsg').textContent='Saved.';setTimeout(()=>$('#saveMsg').textContent='',2000);break}
   case'newItem':{I=blankItem();sel=0;prodBlob=null;$('#paste').value='';$('#readMsg').textContent='';setActive('chart');fillItem();photoZone();refresh();saveDraft();break}
  }});
@@ -871,7 +913,10 @@ document.addEventListener('paste',e=>{
  if(cur()!=='check')return;const items=[...(e.clipboardData&&e.clipboardData.items||[])],f=items.find(i=>i.type.startsWith('image/'));
  const inField=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
  if(!f){if(inField)return;const tx=e.clipboardData.getData('text');if(tx&&active==='chart'){e.preventDefault();$('#paste').value=tx;if(parseText(tx)){sel=0;fillItem();refresh();saveDraft();$('#readMsg').textContent='Read '+I.chart.rows.length+' sizes.'}else readChart(null,tx)}return}
- e.preventDefault();const b=f.getAsFile();if(active==='photo')setProduct(b);else readChart(b)});
+ e.preventDefault();const b=f.getAsFile();
+ if(active==='render'&&I.chart.rows[sel]&&avatar){const row=I.chart.rows[sel];blobToUrl(b).then(async u=>{await idbPut(renderKey(row),u);setTab('photo');showRender(u)});return}
+ if(active==='photo')setProduct(b);else readChart(b)});
+document.addEventListener('paste',e=>{if(cur()!=='body')return;const f=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!f)return;e.preventDefault();setAvatarImage(f.getAsFile())});
 for(const id of['zChart','zPhoto']){const z=$('#'+id);z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('act')});z.addEventListener('dragleave',()=>{if(active!==(id==='zChart'?'chart':'photo'))z.classList.remove('act')});
  z.addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(!f)return;if(id==='zChart'){setActive('chart');readChart(f)}else setProduct(f)})}
 
@@ -886,6 +931,10 @@ $('#body').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='avRefF'){const f=t.files[0];t.value='';if(f){idbPut('refphoto',f);B.refPhoto=Date.now();saveBody();fillBody();$('#avMsg').textContent='Photo added. Your model will look like you; the body still follows your measurements.'}}
  else if(t.id==='scanFile'){const f=t.files[0];t.value='';if(f)f.arrayBuffer().then(b=>measureScan(f.name,b))}});
 $('#avGo').addEventListener('click',makeAvatar);
+$('#avCopyP').addEventListener('click',e=>{if(!(B.me||{}).height){$('#avMsg').textContent='Enter at least your height first.';return}copyPrompt(avatarPrompt(!!B.refPhoto),e.currentTarget)});
+$('#avCopyRef').addEventListener('click',async e=>{const f=await idbGet('refphoto');if(f)copyImg(f,e.currentTarget)});
+$('#avUseApp').addEventListener('click',()=>setApp(true));$('#avUseApi').addEventListener('click',()=>setApp(false));
+$('#avPic').addEventListener('dragover',e=>e.preventDefault());$('#avPic').addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f)setAvatarImage(f)});
 $('#avRef').addEventListener('click',()=>$('#avRefF').click());
 
 /* ---------- events: clothes, saved ---------- */
