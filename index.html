@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fit check</title>
-<meta name="claude:search" content="A clothing fit checker for online shopping: enter your body measurements and the clothes you own, paste or screenshot a size chart from a shop, and see which size fits best. A 3D mannequin built from your measurements wears the garment, coloured where it is tight or loose. It can also load a 3D body scan file and measure it. Like a virtual fitting room or size calculator.">
+<meta name="claude:search" content="A clothing fit checker for online shopping: enter your body measurements and the clothes you own, paste or screenshot a size chart from a shop, and see which size fits best. A 3D mannequin built from your measurements wears the garment, coloured where it is tight or loose. It can also load a 3D body scan file and measure it, read size-chart screenshots with AI, make an AI try-on photo and sync to a Google Sheet. Like a virtual fitting room or size calculator.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ff5000">
 <link rel="manifest" href="manifest.json">
@@ -108,6 +108,7 @@ table.chart .fl input{width:18px;height:18px;min-height:0}
 <a href="#body" data-v="body">My body</a>
 <a href="#clothes" data-v="clothes">My clothes</a>
 <a href="#saved" data-v="saved">Saved</a>
+<a href="#settings" data-v="settings">Settings</a>
 </nav>
 </header>
 <div class="banner" id="sampleBanner" hidden>These are sample measurements. <a href="#body">Enter your own</a> to get real advice.</div>
@@ -144,7 +145,7 @@ table.chart .fl input{width:18px;height:18px;min-height:0}
 <textarea id="paste" placeholder="尺码 衣长 胸围 肩宽 袖长&#10;M 70 112 50 22&#10;L 72 116 52 23"></textarea>
 <div class="acts">
 <button type="button" id="readText">Read pasted text</button>
-<span id="aiBox" hidden style="display:contents"><button type="button" id="readAi">Read with Claude</button><label class="btn" for="shot" style="margin:0;color:var(--ink);font-size:15px">Size chart screenshot</label><input type="file" id="shot" accept="image/*" hidden></span>
+<span id="aiBox" hidden style="display:contents"><button type="button" id="readAi">Read with AI</button><label class="btn" for="shot" style="margin:0;color:var(--ink);font-size:15px">Size chart screenshot</label><input type="file" id="shot" accept="image/*" hidden></span>
 </div>
 <p class="msg" id="readMsg"></p>
 <div class="acts"><button type="button" class="pri" id="saveItem">Save item</button><button type="button" id="newItem">New item</button></div>
@@ -156,6 +157,21 @@ table.chart .fl input{width:18px;height:18px;min-height:0}
 <div class="key"><span><i style="background:var(--tight)"></i>Too tight or short</span><span><i style="background:var(--warn)"></i>Snug</span><span><i style="background:var(--ok)"></i>Good for this cut</span><span><i style="background:var(--loose)"></i>Roomier than the cut needs</span></div>
 <div id="results"></div>
 <p class="note">Numbers are garment minus body, in cm. “Good” follows the cut you picked: an oversized tee should be about 21–38 cm wider than your chest, a slim one 4–10 cm.</p>
+</div></div>
+<div class="band" id="tryon"><div class="wrap cols">
+<div>
+<h2>AI try-on photo</h2>
+<p class="note">Gemini dresses a photo of you in the shop's product, in the size you picked above, using the fit numbers: how loose the chest is, where the hem ends, whether the shoulder drops. It's an illustration, so trust the numbers and the 3D view for the actual fit.</p>
+<p class="msg" id="toNeed" hidden>Add a Gemini API key in <a href="#settings">Settings</a> to use this.</p>
+<div class="row">
+<div><label class="btn" for="toMe" style="color:var(--ink);font-size:15px">Photo of me</label><input type="file" id="toMe" accept="image/*" hidden><img id="toMeImg" alt="Your photo" hidden style="margin-top:8px;max-height:180px;border-radius:10px"></div>
+<div><label class="btn" for="toItem" style="color:var(--ink);font-size:15px">Product photo</label><input type="file" id="toItem" accept="image/*" hidden><img id="toItemImg" alt="Product photo" hidden style="margin-top:8px;max-height:180px;border-radius:10px"></div>
+</div>
+<p class="note">Use a full-body photo, standing straight, in fitted clothes. Your photo stays on this device and goes only to Google with your own key.</p>
+<div class="acts"><button type="button" class="pri" id="toGo">Make try-on photo</button></div>
+<p class="msg" id="toMsg"></p>
+</div>
+<div><img id="toOut" alt="AI try-on result" hidden style="width:100%;border-radius:14px;background:var(--stage)"></div>
 </div></div>
 </section>
 
@@ -212,6 +228,84 @@ table.chart .fl input{width:18px;height:18px;min-height:0}
 <div class="acts"><button type="button" id="bkLoad">Restore backup</button></div>
 <p class="msg" id="bkMsg"></p>
 </div></div></section>
+<section id="settings"><div class="band"><div class="wrap cols">
+<div>
+<h2>Gemini</h2>
+<p class="note">Reads size-chart screenshots and makes try-on photos. It uses your own key from Google AI Studio, saved only in this browser. If Makra on this site already has a key, Fit check uses that one.</p>
+<p class="msg" id="clNote" hidden>You're in the Claude version. Gemini and Google Sheets only work in the GitHub version of the app; here Claude reads the size charts instead.</p>
+<label for="cKey">API key</label><input type="password" id="cKey" autocomplete="off" placeholder="AIza…">
+<label for="cModel">Text model</label><input id="cModel" placeholder="gemini-3.5-flash-lite">
+<label for="cImg">Image model</label><select id="cImg"><option value="">Pick automatically</option></select>
+<div class="acts"><button type="button" id="cModels">Load my models</button><button type="button" class="pri" id="cSave">Save</button></div>
+<p class="msg" id="cMsg"></p>
+</div>
+<div>
+<h2>Google Sheets</h2>
+<p class="note">Syncs your body, clothes and saved items into a Google Sheet. You get readable tabs that you can share like any Sheet, and it keeps your phone and PC in step.</p>
+<label for="cUrl">Apps Script web app URL</label><input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+<label for="cTok">Secret</label><input id="cTok" type="password" autocomplete="off" placeholder="The TOKEN from the script">
+<div class="acts"><button type="button" class="pri" id="cSync">Save and sync now</button></div>
+<p class="msg" id="sMsg"></p>
+<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">How to set it up (once)</summary>
+<ol class="note" style="padding-left:20px">
+<li>Make a new Google Sheet, then choose Extensions → Apps Script.</li>
+<li>Delete what's there, paste the code below and change <code>change-this-secret</code> to a secret of your own.</li>
+<li>Click Deploy → New deployment → type Web app. Set Execute as: Me, and Who has access: Anyone. Click Deploy and allow access.</li>
+<li>Copy the web app URL that ends in /exec and paste it above, with your secret.</li>
+</ol>
+<div class="acts"><button type="button" id="cCopy">Copy script</button></div>
+<pre id="gsCode" style="background:var(--stage);padding:12px;border-radius:10px;font-size:13px;max-height:320px">// Fit check sync. Change TOKEN to your own secret, then Deploy &gt; New deployment &gt; Web app.
+const TOKEN = &#x27;change-this-secret&#x27;;
+
+function doGet() {
+  return reply({ ok: true });
+}
+
+function doPost(e) {
+  const req = JSON.parse(e.postData.contents);
+  if (req.token !== TOKEN) return reply({ error: &#x27;Wrong secret&#x27; });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.getActive();
+    const sh = tab(ss, &#x27;_sync&#x27;);
+    const n = sh.getLastRow();
+    const docs = {};
+    if (n &gt; 1) sh.getRange(2, 1, n - 1, 3).getValues().forEach(r =&gt; {
+      if (r[0]) docs[r[0]] = { updated: Number(r[1]) || 0, json: String(r[2]) };
+    });
+    (req.docs || []).forEach(d =&gt; {
+      const cur = docs[d.id];
+      if (!cur || d.updated &gt; cur.updated) docs[d.id] = { updated: d.updated, json: d.json };
+    });
+    const rows = Object.keys(docs).map(id =&gt; [id, docs[id].updated, docs[id].json]);
+    sh.clearContents();
+    sh.getRange(1, 1, 1, 3).setValues([[&#x27;id&#x27;, &#x27;updated&#x27;, &#x27;data&#x27;]]);
+    if (rows.length) sh.getRange(2, 1, rows.length, 3).setNumberFormat(&#x27;@&#x27;).setValues(rows);
+    Object.keys(req.views || {}).forEach(name =&gt; {
+      const v = req.views[name], t = tab(ss, name);
+      t.clearContents();
+      if (v.length) t.getRange(1, 1, v.length, v[0].length).setValues(v);
+      t.setFrozenRows(1);
+    });
+    if (!sh.isSheetHidden()) sh.hideSheet();
+    return reply({ ok: true, docs: rows.map(r =&gt; ({ id: r[0], updated: Number(r[1]), json: r[2] })) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function tab(ss, name) {
+  return ss.getSheetByName(name) || ss.insertSheet(name);
+}
+
+function reply(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+</pre>
+</details>
+</div>
+</div></div></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -265,13 +359,16 @@ const SAMPLE_ITEM={id:'',name:'Heavyweight boxy tee (sample chart)',url:'',cat:'
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 /* ---------- storage: claude db (synced) with localStorage mirror ---------- */
-const S={profile:null,garments:{},items:{},draft:null};
+const S={profile:null,garments:{},items:{},draft:null,tomb:{}};
 const LS='fitcheck.v1';
 try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)Object.assign(S,o)}catch(e){}
+S.tomb=S.tomb||{};
 let db=null,base=null;const tm={},ch={};
 function syncMsg(t){$('#sync').textContent=t}
-function put(id,obj){
+function put(id,obj,quiet){
+ if(id!=='draft'&&!quiet){if(obj)obj.updated=Date.now();else S.tomb[id]=Date.now()}
  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ if(id!=='draft'&&!quiet)queueSheet();
  if(!db)return;
  clearTimeout(tm[id]);
  tm[id]=setTimeout(()=>{
@@ -568,18 +665,37 @@ function parseText(txt){
  if(!rows.length)return false;
  I.chart={cols:Object.keys(KEYS).filter(k=>cols.has(k)),flat:{},rows};autoFlat();return true;
 }
+/* ---------- AI: Gemini (own key) or Claude ---------- */
+const CFG='fitcheck.cfg';
+let cfg={};try{cfg=JSON.parse(localStorage.getItem(CFG)||'{}')||{}}catch(e){}
+const inClaude=!!(window.claude&&window.claude.use);
+function makra(){try{return JSON.parse(localStorage.getItem('makra_cfg')||'{}')||{}}catch(e){return{}}}
+const gKey=()=>cfg.key||makra().key||'';
+const gModel=()=>cfg.model||makra().model||'gemini-3.5-flash-lite';
+const GB='https://generativelanguage.googleapis.com/v1beta/';
+async function gFetch(path,body){const r=await fetch(GB+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-goog-api-key':gKey()},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error&&j.error.message||'HTTP '+r.status);return j}
+function shrink(blob,max=1280){return new Promise((ok,no)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.88).split(',')[1])};im.onerror=()=>no(new Error('Could not open that image'));im.src=u})}
+const partsOf=j=>(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+async function gemJson(prompt,blob){const parts=[{text:prompt}];if(blob)parts.push({inline_data:{mime_type:'image/jpeg',data:await shrink(blob,1600)}});
+ const j=await gFetch('models/'+encodeURIComponent(gModel())+':generateContent',{contents:[{parts}],generationConfig:{response_mime_type:'application/json',temperature:0}});
+ const t=partsOf(j).map(x=>x.text||'').join('');return JSON.parse(t.replace(/^```(json)?|```$/g,'')||'{}')}
+async function aiJson(prompt,blob){
+ if(gKey()&&!inClaude)return gemJson(prompt,blob);
+ const sample=inClaude&&await window.claude.use('sample');if(!sample)throw new Error('Add a Gemini key in Settings first');
+ const opts={modelTier:'default'};if(blob)opts.images=[blob];return sample.json(prompt,opts);
+}
 async function readWithClaude(blob){
  const msg=$('#readMsg');
  try{
-  const sample=await window.claude.use('sample');if(!sample){msg.textContent='Claude is not available here.';return}
-  msg.textContent='Claude is reading the chart…';
+  msg.textContent='Reading the chart…';
   const prompt=`You read clothing size charts from Chinese shopping sites (Taobao, Weidian, 1688) and others. Return only JSON:
 {"category":"top"|"outer"|"bottom"|"shorts","sizes":[{"size":"M","length":70,"chest":112}],"flat":{"chest":false},"note":"short English note on anything odd"}
 Allowed measurement keys: length (衣长), chest (胸围; 胸宽 or pit-to-pit is flat), shoulder (肩宽), sleeve (袖长), hem (下摆), waist (腰围), hip (臀围), thigh (大腿围/腿围), opening (脚口), pantlen (裤长 / outseam), inseam (内长), rise (前裆).
 All values in centimetres as numbers; convert inches (×2.54). If a width column is a flat/half width (宽, pit to pit, 1/2), set flat[key]=true and keep the value as written. Skip recommended height/weight columns but mention them in note. If a range like 66-68 appears, use the middle.
 ${blob?'The size chart is in the attached image.':'Size chart text:\n'+$('#paste').value.slice(0,6000)}`;
-  const opts={modelTier:'default'};if(blob)opts.images=[blob];
-  const j=await sample.json(prompt,opts);
+  const j=await aiJson(prompt,blob);
   if(!j||!Array.isArray(j.sizes)||!j.sizes.length){msg.textContent='No size chart found in that. Try a clearer crop.';return}
   if(['top','outer','bottom','shorts'].includes(j.category))I.cat=j.category;
   const cols=new Set(),rows=j.sizes.map(s=>{const v={};for(const k in s)if(KEYS[k]&&isFinite(+s[k])&&+s[k]>0){v[k]=+s[k];cols.add(k)}return{s:String(s.size||'?').slice(0,12),v}});
@@ -588,7 +704,91 @@ ${blob?'The size chart is in the attached image.':'Size chart text:\n'+$('#paste
   if(!Object.keys(j.flat||{}).length)autoFlat();
   sel=0;fillItemForm();refresh();saveDraft();
   msg.textContent='Read '+rows.length+' sizes.'+(j.note?' '+String(j.note).slice(0,240):'')+' Check the numbers against the shop page.';
- }catch(e){msg.textContent=e&&e.code==='not_granted'?'Claude access was not allowed.':e&&e.code==='rate_limited'?'Claude is busy, try again in a minute.':'Could not read it: '+(e&&e.message||e)}
+ }catch(e){msg.textContent=e&&e.code==='not_granted'?'AI access was not allowed.':e&&e.code==='rate_limited'?'Busy, try again in a minute.':'Could not read it: '+(e&&e.message||e)}
+}
+function showAi(){const on=(gKey()&&!inClaude)||window.__claudeSample;$('#aiBox').hidden=!on;$('#aiBox').style.display=on?'contents':'none';$('#toNeed').hidden=!!(gKey()&&!inClaude)}
+
+/* ---------- try-on ---------- */
+let toMe=null,toItem=null;
+async function pickImgModel(){
+ if(cfg.imgModel)return cfg.imgModel;
+ const j=await gFetch('models?pageSize=200');const ms=(j.models||[]).filter(m=>/image/i.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
+ if(!ms.length)throw new Error('Your key has no image model. Pick one in Settings.');
+ ms.sort((a,b)=>(/flash/.test(b)-/flash/.test(a))||(/preview/.test(a)-/preview/.test(b))||b.localeCompare(a));return ms[0];
+}
+function fitWords(){
+ const row=I.chart.rows[sel];if(!row)return'';
+ const r=analyze(I,row,B,null),g=r.g,L=lm(B),lines=[];
+ const typ={top:'top',outer:'jacket or coat',bottom:'pair of trousers',shorts:'pair of shorts'}[I.cat];
+ lines.push(`The garment is ${I.cut==="oversized"?"an":"a"} ${I.cut} ${typ}, size ${row.s}. The person is ${B.height} cm tall.`);
+ if(isTop(I.cat)){
+  if(g.chest)lines.push(`Chest of the garment is ${r1(g.chest-B.chest)} cm larger in circumference than the person's chest (${B.chest} cm), so it is ${g.chest-B.chest<6?'close to the body':g.chest-B.chest<16?'comfortably loose':g.chest-B.chest<26?'clearly loose':'very baggy and boxy'}.`);
+  if(g.shoulder)lines.push(`The shoulder seam sits ${Math.abs(r1((g.shoulder-B.shoulder)/2))} cm ${g.shoulder>=B.shoulder?'outside and below':'inside'} each shoulder point${g.shoulder-B.shoulder>4?' (dropped shoulder)':''}.`);
+  if(g.length){const rel=L.hps-g.length-L.crotch;lines.push(`The hem ends ${Math.abs(r1(rel))} cm ${rel>=0?'above':'below'} the crotch.`)}
+  if(g.sleeve)lines.push(g.sleeve<40?`Short sleeves, ${g.sleeve} cm long from the shoulder seam.`:`Long sleeves ending ${Math.abs(r1(g.sleeve+Math.max(0,((g.shoulder||B.shoulder)-B.shoulder)/2)-B.arm))} cm ${g.sleeve+Math.max(0,((g.shoulder||B.shoulder)-B.shoulder)/2)>=B.arm?'past':'short of'} the wrist.`);
+ }else{
+  if(g.waist)lines.push(`Waist is ${r1(g.waist-B.waist)} cm ${g.waist>=B.waist?'larger':'smaller'} than the person's waist${I.elastic?' (elastic waistband)':''}.`);
+  if(g.hip)lines.push(`Hip is ${r1(g.hip-B.hip)} cm larger than the person's hips.`);
+  if(g.thigh)lines.push(`Thigh is ${r1(g.thigh-B.thigh)} cm larger than the person's thigh.`);
+  if(g.pantlen){const bot=L.waistW-g.pantlen;lines.push(I.cat==='shorts'?`The hem ends ${Math.abs(r1(bot-L.knee))} cm ${bot>=L.knee?'above':'below'} the knee.`:`The hem ends ${Math.abs(r1(bot))} cm above the floor${bot<2?', stacking on the shoes':''}.`)}
+ }
+ return lines.join(' ');
+}
+async function tryOn(){
+ const msg=$('#toMsg');
+ if(!gKey()||inClaude){msg.textContent='Add a Gemini API key in Settings (GitHub version).';return}
+ if(!toMe||!toItem){msg.textContent='Add both photos first.';return}
+ if(!I.chart.rows[sel]){msg.textContent='Add a size chart first.';return}
+ $('#toGo').disabled=true;msg.textContent='Gemini is making the photo… this can take 20–40 seconds.';
+ try{
+  const model=await pickImgModel();
+  const prompt=`Edit the first photo: dress the person in the garment shown in the second photo, replacing what they wear on that part of the body. Keep the person's face, hair, body shape, pose, skin, other clothes and the background exactly the same. Copy the garment's colour, fabric, print and details from the second photo.
+Make the fit match these real measurements exactly, without making it fit better or worse than described: ${fitWords()}
+Show realistic drape and wrinkles for that amount of ease. Photorealistic, whole garment visible.`;
+  const j=await gFetch('models/'+encodeURIComponent(model)+':generateContent',{contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:await shrink(toMe,1280)}},{inline_data:{mime_type:'image/jpeg',data:await shrink(toItem,1024)}}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}});
+  const ps=partsOf(j),img=ps.find(p=>p.inlineData||p.inline_data);
+  if(!img){msg.textContent='Gemini sent no picture. '+ps.map(p=>p.text||'').join(' ').slice(0,300);return}
+  const d=img.inlineData||img.inline_data;$('#toOut').src='data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data;$('#toOut').hidden=false;
+  msg.textContent='Size '+I.chart.rows[sel].s+', made with '+model+'.';
+ }catch(e){msg.textContent='Could not make it: '+(e&&e.message||e)}
+ finally{$('#toGo').disabled=false}
+}
+function showPic(img,blob){img.src=URL.createObjectURL(blob);img.hidden=false}
+
+/* ---------- Google Sheets sync ---------- */
+let sheetT=null,sheetBusy=false;
+function queueSheet(){if(!cfg.sheetUrl||inClaude)return;clearTimeout(sheetT);sheetT=setTimeout(sheetSync,2500)}
+const cell=v=>{if(v==null)return'';if(typeof v==='number')return v;v=String(v);return /^[=+\-@]/.test(v)?"'"+v:v};
+function views(){
+ const body=[['Measurement','Value']].concat(BODY.map(([k,l])=>[l+(k==='weight'?'':' (cm)'),B[k]??'']));body.push(['Usual fit',B.pref||'']);
+ const ks=Object.keys(KEYS),clothes=[['Name','Type'].concat(ks.map(k=>KEYS[k].l+' (cm, full)'))];
+ for(const g of Object.values(S.garments))clothes.push([g.name,g.cat].concat(ks.map(k=>g.v[k]??'')));
+ const items=[['Name','Shop link','Type','Cut','Best size','Match %','All sizes (score)','Saved']];
+ for(const x of Object.values(S.items).sort((a,b)=>(b.updated||0)-(a.updated||0))){
+  const a=x.chart.rows.map(r=>analyze(x,r,B,x.mode==='ref'?S.garments[x.ref]:null));let bi=-1,bs=-1;a.forEach((q,i)=>{if(q.score!=null&&q.score>bs){bs=q.score;bi=i}});
+  items.push([x.name||'Untitled',x.url||'',x.cat,x.cut,bi>=0?x.chart.rows[bi].s:'',bi>=0?bs:'',x.chart.rows.map((r,i)=>r.s+' '+(a[i].score??'–')).join(', '),x.updated?new Date(x.updated).toLocaleString():''])}
+ const sq=t=>t.map(r=>r.map(cell));return{Body:sq(body),Clothes:sq(clothes),Items:sq(items)};
+}
+async function sheetSync(manual){
+ if(!cfg.sheetUrl||inClaude||sheetBusy)return;sheetBusy=true;const m=$('#sMsg');if(manual)m.textContent='Syncing…';
+ try{
+  const docs=[];
+  if(S.profile&&!S.profile.sample)docs.push({id:'profile',updated:S.profile.updated||0,json:JSON.stringify(S.profile)});
+  for(const k in S.garments)docs.push({id:'g_'+k,updated:S.garments[k].updated||0,json:JSON.stringify(S.garments[k])});
+  for(const k in S.items)docs.push({id:'i_'+k,updated:S.items[k].updated||0,json:JSON.stringify(S.items[k])});
+  for(const k in S.tomb)docs.push({id:k,updated:S.tomb[k],json:'{"deleted":true}'});
+  const go=async()=>{const r=await fetch(cfg.sheetUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:cfg.sheetToken||'',docs,views:views()})});
+   const j=await r.json();if(j.error)throw new Error(j.error);return j};
+  const j=await go();let changed=false;
+  for(const d of j.docs||[]){let v;try{v=JSON.parse(d.json)}catch(e){continue}
+   const cur=d.id==='profile'?S.profile:d.id.startsWith('g_')?S.garments[d.id.slice(2)]:d.id.startsWith('i_')?S.items[d.id.slice(2)]:null;
+   const mine=Math.max(cur&&cur.updated||0,S.tomb[d.id]||0);if(d.updated<=mine)continue;changed=true;
+   if(v.deleted){S.tomb[d.id]=d.updated;if(d.id.startsWith('g_'))delete S.garments[d.id.slice(2)];if(d.id.startsWith('i_'))delete S.items[d.id.slice(2)];continue}
+   if(d.id==='profile')S.profile=v;else if(d.id.startsWith('g_'))S.garments[d.id.slice(2)]=v;else if(d.id.startsWith('i_'))S.items[d.id.slice(2)]=v}
+  if(changed){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}B=S.profile||B;fillBody();{const v=(location.hash||'#check').slice(1);if(v==='clothes')drawGList();else if(v==='saved')drawSList();else if(v==='check')refresh()}sheetBusy=false;await sheetSync();}
+  syncMsg('Synced to Google Sheets');if(manual)m.textContent='Synced at '+new Date().toLocaleTimeString()+'.';
+ }catch(e){syncMsg('Not synced to Google Sheets');m.textContent='Sync failed: '+(e&&e.message||e)+'. Check the URL, the secret and that access is set to Anyone.'}
+ finally{sheetBusy=false}
 }
 
 /* ---------- body view ---------- */
@@ -694,7 +894,7 @@ function drawSList(){
 
 /* ---------- routing ---------- */
 function route(){
- const v=(location.hash||'#check').slice(1),ok=['check','body','clothes','saved'].includes(v)?v:'check';
+ const v=(location.hash||'#check').slice(1),ok=['check','body','clothes','saved','settings'].includes(v)?v:'check';
  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===ok));
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===ok?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  scrollTo(0,0);
@@ -760,8 +960,27 @@ if(!R){$('#vTitle').textContent='3D view unavailable';}
 route();
 if(R)idbGet('scan').then(s=>{if(s&&s.buf)loadScan(s.name,s.buf,false)}).catch(()=>{});
 connect();
-$('#aiBox').style.display='none';
-(async()=>{try{const s=window.claude&&window.claude.use&&await window.claude.use('sample');if(s){$('#aiBox').hidden=false;$('#aiBox').style.display='contents'}}catch(e){}})();
+showAi();
+(async()=>{try{const s=inClaude&&await window.claude.use('sample');if(s){window.__claudeSample=true;showAi()}}catch(e){}})();
+function fillCfg(){$('#cKey').value=cfg.key||'';$('#cKey').placeholder=makra().key?'Using the key from Makra':'AIza…';$('#cModel').value=cfg.model||'';$('#cModel').placeholder=gModel();
+ if(cfg.imgModel&&![...$('#cImg').options].some(o=>o.value===cfg.imgModel))$('#cImg').insertAdjacentHTML('beforeend',`<option>${esc(cfg.imgModel)}</option>`);$('#cImg').value=cfg.imgModel||'';
+ $('#cUrl').value=cfg.sheetUrl||'';$('#cTok').value=cfg.sheetToken||'';$('#clNote').hidden=!inClaude}
+function saveCfg(){cfg.key=$('#cKey').value.trim();cfg.model=$('#cModel').value.trim();cfg.imgModel=$('#cImg').value;cfg.sheetUrl=$('#cUrl').value.trim();cfg.sheetToken=$('#cTok').value.trim();
+ try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}showAi()}
+fillCfg();
+$('#tryon').hidden=inClaude;
+$('#cSave').addEventListener('click',()=>{saveCfg();$('#cMsg').textContent='Saved on this device.'});
+$('#cModels').addEventListener('click',async()=>{saveCfg();const m=$('#cMsg');if(!gKey()){m.textContent='Enter a key first.';return}m.textContent='Loading…';
+ try{const j=await gFetch('models?pageSize=200');const ms=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>x.name.replace('models/',''));
+  const im=ms.filter(x=>/image/i.test(x));$('#cImg').innerHTML='<option value="">Pick automatically</option>'+im.map(x=>`<option>${esc(x)}</option>`).join('');$('#cImg').value=cfg.imgModel||'';
+  m.textContent=ms.length+' models work with your key. Text models include: '+ms.filter(x=>!/image|embed|tts|audio/i.test(x)).slice(0,6).join(', ')+'.'}catch(e){m.textContent='Could not load: '+(e&&e.message||e)}});
+$('#cSync').addEventListener('click',()=>{saveCfg();if(!cfg.sheetUrl){$('#sMsg').textContent='Paste the web app URL first.';return}sheetSync(true)});
+$('#cCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#gsCode').textContent);$('#cCopy').textContent='Copied'}catch(e){$('#cCopy').textContent='Select the code and copy it'}});
+$('#toMe').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toMe=f;showPic($('#toMeImg'),f);idbPut('photo',f).catch(()=>{})});
+$('#toItem').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toItem=f;showPic($('#toItemImg'),f)});
+$('#toGo').addEventListener('click',tryOn);
+idbGet('photo').then(f=>{if(f){toMe=f;showPic($('#toMeImg'),f)}}).catch(()=>{});
+sheetSync();
 }
 </script>
 </body>
