@@ -444,7 +444,7 @@ const TH={slim:[2,7],regular:[7,13],relaxed:[13,20],oversized:[20,34]};
 const SH={slim:[-2,2],regular:[-1.5,3],relaxed:[0,6],oversized:[3,15]};
 const LOFF={slim:-3,regular:-1,relaxed:1,oversized:2};
 const CUTS=['slim','regular','relaxed','oversized'];
-const W={chest:1,hip:1,waist:1.2,shoulder:.7,length:.5,pantlen:.5,inseam:.5,sleeve:.4,thigh:.7};
+const W={belly:.8,chest:1,hip:1,waist:1.2,shoulder:.7,length:.5,pantlen:.5,inseam:.5,sleeve:.4,thigh:.7};
 function lm(b){const H=b.height||175,crotch=b.inseam||0.45*H;return{H,crotch,hps:0.828*H,waistW:0.595*H,knee:0.285*H}}
 function fullVals(it,row){const o={};for(const k of it.chart.cols){const v=+row.v[k];if(!k||!KEYS[k]||!isFinite(v)||v<=0)continue;o[k]=KEYS[k].c&&it.chart.flat[k]?v*2:v}return o}
 function shift(cat,b){return cat==='hoodie'?(b.layered?0:3):cat==='outer'?(b.layered?3:6):0}
@@ -460,6 +460,7 @@ function judgeCirc(e,R,cut,sh){
  const pos=Math.max(0,Math.min(100,(e-(R.slim[0]+sh-6))/((R.oversized[1]+sh+6)-(R.slim[0]+sh-6))*100));
  return{st,pen,word:c.w,pos,zone:[lo,hi]};
 }
+const bellyG=g=>g.waist||g.hem||g.chest;
 function analyze(it,row,ref){
  const b=bodyFor(it.cat),g=fullVals(it,row),L=lm(b),cut=it.cut,out=[];
  const push=o=>out.push(Object.assign({pen:0,st:null},o));
@@ -469,6 +470,7 @@ function analyze(it,row,ref){
  }else if(isTop(it.cat)){
   const sh=shift(it.cat,b);
   if(g.chest&&b.chest){const e=g.chest-b.chest,j=judgeCirc(e,CH,cut,sh);push({k:'chest',st:j.st,pen:j.pen*W.chest,txt:j.word[0].toUpperCase()+j.word.slice(1)+' fit, '+sg(e)+' cm',pos:j.pos})}
+  const bg=bellyG(g);if(bg&&b.waist){const e=bg-b.waist,j=judgeCirc(e,CH,cut,sh);push({k:'belly',st:j.st,pen:j.pen*W.belly,txt:(e<0?'Too tight':j.word[0].toUpperCase()+j.word.slice(1))+' around your belly, '+sg(e)+' cm',pos:j.pos})}
   if(g.shoulder&&b.shoulder){const d=g.shoulder-b.shoulder,R=SH[cut],ps=d/2;let st=0,pen=0;if(d<R[0]){st=d<R[0]-3?-2:-1;pen=(R[0]-d)*2}else if(d>R[1]){st=d>R[1]+5?2:1;pen=d-R[1]}
    push({k:'shoulder',st,pen:pen*W.shoulder,txt:Math.abs(ps)<1?'Seam on your shoulder':ps>0?'Seam drops '+r1(ps)+' cm past your shoulder':'Seam '+r1(-ps)+' cm inside your shoulder',pos:Math.max(0,Math.min(100,50+(d-(R[0]+R[1])/2)*4))})}
   if(g.length&&b.height){const hem=L.hps-g.length,rel=hem-L.crotch,ideal=L.hps-L.crotch+LOFF[cut]+(it.cat==='hoodie'?2:it.cat==='outer'?5:0),d=g.length-ideal;
@@ -490,6 +492,7 @@ function analyze(it,row,ref){
  const sc=out.filter(o=>o.st!==null);
  return{out,g,b,score:sc.length?Math.max(0,Math.round(100-2.5*sc.reduce((s,o)=>s+o.pen,0))):null};
 }
+const lbl=k=>KEYS[k]?KEYS[k].l:k==='belly'?'Belly':k;
 const ST_COL=st=>st==null?'var(--line)':st<=-2?'var(--tight)':st===-1?'var(--snug)':st===0?'var(--good)':'var(--loose)';
 
 /* ---------- flat sketch ---------- */
@@ -583,12 +586,13 @@ function buildWords(){
  const bmi=H&&Wt?Wt/((H/100)**2):null;
  const build=bmi==null?'average':bmi<18.5?'slim':bmi<21.5?'lean':bmi<25?'average':bmi<28?'solid, a little heavier':bmi<32?'heavier':'large';
  const bits=[H&&`${H} cm tall`,Wt&&`${Wt} kg`,t.chest&&`chest ${t.chest} cm around`,p.waist&&`waist ${p.waist} cm around`,p.hip&&`hips ${p.hip} cm around`,t.shoulder&&`shoulders ${t.shoulder} cm wide`,p.inseam&&`inseam ${p.inseam} cm`,p.thigh&&`thighs ${p.thigh} cm around`].filter(Boolean);
- return{build,txt:bits.join(', ')};
+ const belly=t.chest&&p.waist?(p.waist>=t.chest?' The waist is bigger than the chest: a clearly visible round belly that pushes the T-shirt out, soft fuller torso, fuller face and arms.':p.waist>=t.chest-8?' A soft stomach, waist only a little smaller than the chest.':''):'';
+ return{build,belly,txt:bits.join(', ')};
 }
 function avatarPrompt(hasRef){
  const bw=buildWords();
  return `Create a photorealistic full-body studio photo of one adult ${B.sex==='woman'?'woman':'man'}, front view, standing straight in a relaxed pose with arms slightly away from the body, feet hip-width apart, neutral friendly expression. Plain light grey seamless studio background, soft even light. The whole body from head to shoes is visible with a little space around it. Vertical 3:4 portrait framing.
-Body: ${bw.txt}. Overall build: ${bw.build}. The proportions must look like a real person with exactly these measurements; do not idealise or slim the body.
+Body: ${bw.txt}. Overall build: ${bw.build}.${bw.belly} The proportions must look like a real person with exactly these measurements; do not idealise or slim the body.
 Clothing: a plain fitted heather-grey crew-neck T-shirt, fitted black shorts above the knee, plain white sneakers.
 ${B.desc?'Appearance: '+B.desc+'.':''}${hasRef?' Use the attached photo only as a reference for the face, hair and skin tone; the body must follow the measurements above.':''}
 No text, no logos, no watermark.`;
@@ -621,11 +625,13 @@ function showAvatar(){
 }
 
 /* ---------- render ---------- */
+const looks=es=>es<0?'Too small: fabric stretched hard, strong horizontal pull lines, the hem rides up and the body outline shows clearly.':es<4?'Tight: fabric clings to the body with visible tension creases pulling across it, the body shape shows through, no loose fabric at all at the sides.':es<10?'Snug: it follows the body closely, the outline of chest and stomach is visible, the side seams touch the body, almost no folds.':es<17?'A little room: straight sides, light folds, not clinging.':es<24?'Loose: fabric hangs away from the body with soft vertical folds.':'Very roomy and boxy: wide fabric hanging well away from the body, big folds.';
 function fitWords(res,row){
  const g=res.g,b=res.b,L=lm(b),l=[];
  l.push(`It is a ${CATS[I.cat].toLowerCase().replace(' / ',' or ')}, size ${row.s}.`);
  if(isTop(I.cat)){
-  if(g.chest&&b.chest){const e=g.chest-b.chest,es=e-shift(I.cat,b);l.push(`Its chest is ${r1(e)} cm bigger around than the person's chest, which is a ${classify(e,CH,shift(I.cat,b)).w} fit: ${es<4?'close to the body, pulling slightly':es<10?'close but not tight':es<17?'a little room':es<24?'clearly loose with soft folds':'very roomy and boxy, hanging away from the body'}.`)}
+  if(g.chest&&b.chest){const e=g.chest-b.chest,es=e-shift(I.cat,b);l.push(`Chest: the garment is ${r1(e)} cm ${e>=0?'bigger':'smaller'} around than the person's chest, a ${classify(e,CH,shift(I.cat,b)).w} fit. ${looks(es)}`)}
+  const bg=bellyG(g);if(bg&&b.waist){const e=bg-b.waist,es=e-shift(I.cat,b);l.push(`Belly: the person's waist is ${b.waist} cm${b.waist>=(b.chest||0)?', bigger than their chest, so the stomach is the tightest spot':''}; the garment there has ${r1(e)} cm of room. ${looks(es)}`)}
   if(g.shoulder&&b.shoulder){const d=(g.shoulder-b.shoulder)/2;l.push(Math.abs(d)<1?'The shoulder seams sit right on the shoulders.':d>0?`The shoulder seams drop ${r1(d)} cm down past the shoulders onto the upper arms.`:`The shoulder seams sit ${r1(-d)} cm inside the shoulders, so it pulls across them.`)}
   if(g.length&&b.height){const rel=L.hps-g.length-L.crotch;l.push(`The hem ends ${r1(Math.abs(rel))} cm ${rel>=0?'above':'below'} the crotch${rel>12?', cropped':''}.`)}
   if(g.sleeve)l.push(g.sleeve<40?`Short sleeves, ${g.sleeve} cm long${g.sleeve>24?', reaching near the elbow':''}.`:(()=>{const d=g.sleeve+Math.max(0,((g.shoulder||b.shoulder||0)-(b.shoulder||0))/2)-(b.arm||g.sleeve);return`Long sleeves ending ${r1(Math.abs(d))} cm ${d>=0?'past':'short of'} the wrist${d>4?', bunching at the cuff':''}.`})());
@@ -650,6 +656,7 @@ async function doRender(force){
  }catch(e){if(quotaErr(e)){cfg.useApp=true;setApp(true)}else renderEmpty('Could not render',esc(errText(e)),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
  finally{clearInterval(tick);$('#busy').hidden=true;$('#busyT').textContent='Rendering…'}
 }
+function wantNote(res){const want=I.cut,c=res.out.find(o=>o.k==='belly'&&o.st<0)||res.out.find(o=>(o.k==='chest'||o.k==='hip'||o.k==='waist')&&o.st<0);return c?`The person wanted ${want==="oversized"?"an":"a"} ${want} fit, but this size is smaller than that, so it must visibly look tighter than ${want}. `:''}
 function renderPrompt(row){
   const res=analyze(I,row,null);
   const other=isTop(I.cat)?'plain black straight trousers and the same white sneakers':'the same grey T-shirt, untucked, and the same white sneakers';
@@ -657,7 +664,7 @@ function renderPrompt(row){
 Make a new photorealistic full-body photo of exactly the same person: same face, hair, skin, body shape and proportions, same pose, same grey studio background and light. Dress them in the item from photo 2, worn with ${other}.
 Copy the item's colour, fabric, print, logos and details exactly from photo 2. Ignore any model, mannequin, text or background in photo 2.
 How it must fit, from real measurements of this size against this person: ${fitWords(res,row)}
-Do not make it fit better or worse than that. Show realistic drape, folds and length for this amount of room. Whole body visible, vertical 3:4 framing. No text.`;
+${wantNote(res)}Do not make it fit better, looser or more flattering than described, and do not slim or change the person's body: keep their exact build, chest and stomach from photo 1. Show realistic drape, folds and length for this amount of room. Whole body visible, vertical 3:4 framing. No text.`;
 }
 function showRender(url){$('#render').src=url;$('#render').hidden=false;$('#renderEmpty').hidden=true;$('#photoActs').hidden=false}
 function renderEmpty(h,t,btn){$('#render').hidden=true;$('#photoActs').hidden=true;const e=$('#renderEmpty');e.hidden=false;e.innerHTML=`<h3>${h}</h3><p>${t}</p>${btn||''}`}
@@ -703,7 +710,7 @@ function refresh(){
  const ref=I.mode!=='body'?S.garments[I.mode]:null,body=hasBody(I.cat)||ref;
  const all=I.chart.rows.map(r=>analyze(I,r,ref));
  let best=-1,bs=-1;all.forEach((a,i)=>{if(a.score!=null&&a.score>bs){bs=a.score;best=i}});
- $('#sizes').innerHTML=I.chart.rows.length?I.chart.rows.map((r,i)=>{const a=all[i],bad=a.out.filter(o=>o.st&&o.st!==0).map(o=>KEYS[o.k].l.toLowerCase()).join(', ');
+ $('#sizes').innerHTML=I.chart.rows.length?I.chart.rows.map((r,i)=>{const a=all[i],bad=a.out.filter(o=>o.st&&o.st!==0).map(o=>lbl(o.k).toLowerCase()).join(', ');
   return`<div class="sz${i===sel?' sel':''}${i===best?' best':''}" data-size="${i}" tabindex="0" role="button"><b>${esc(r.s||'?')}</b><div class="meter"><i style="width:${a.score??0}%"></i></div><em>${a.score!=null?a.score+'%':''}</em>${i===best?'<small>Best for you'+(bad?' · watch '+esc(bad):'')+'</small>':bad?`<small>${esc(bad)}</small>`:''}</div>`}).join(''):'<p class="msg">No sizes yet. Paste the chart above.</p>';
  const row=I.chart.rows[sel],cur=all[sel];
  if(!row){$('#vSize').textContent='No chart yet';$('#vText').textContent='';$('#detail').innerHTML=''}
@@ -712,7 +719,7 @@ function refresh(){
   $('#vSize').textContent='Size '+row.s+(cur.score!=null?' · '+cur.score+'%':'');
   const edge=best===I.chart.rows.length-1&&all[best].out.some(o=>o.st!=null&&o.st<0);
   $('#vText').textContent=bs>=0&&bs<40?'None of these sizes fit you well.':(best===sel?'Your best size.':best>=0?'Best for you: '+I.chart.rows[best].s+'.':'')+(edge?' Even the largest size is snugger than you want.':'');
-  $('#detail').innerHTML='<h3>How size '+esc(row.s)+' fits</h3><div class="scale">'+cur.out.map(o=>`<div class="sc"><span>${KEYS[o.k].l}</span><p><span class="dot" style="background:${ST_COL(o.st)}"></span>${esc(o.txt)}</p>${o.pos!=null?`<div class="track" title="Tight · right · loose"><i style="left:${o.pos}%"></i></div>`:''}</div>`).join('')+'</div>';
+  $('#detail').innerHTML='<h3>How size '+esc(row.s)+' fits</h3><div class="scale">'+cur.out.map(o=>`<div class="sc"><span>${lbl(o.k)}</span><p><span class="dot" style="background:${ST_COL(o.st)}"></span>${esc(o.txt)}</p>${o.pos!=null?`<div class="track" title="Tight · right · loose"><i style="left:${o.pos}%"></i></div>`:''}</div>`).join('')+'</div>';
  }
  if(tab==='photo')updatePhoto();else drawSketch();
 }
