@@ -56,7 +56,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:0 0 5px}
 .frame svg{width:100%;height:100%;display:block}
 #view3d{position:absolute;inset:0}#canvas3d{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .turn{position:absolute;top:66px;left:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute)}.turn button{height:30px;padding:0 12px;font-size:13px}.turn label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.legend{position:absolute;left:16px;right:16px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);pointer-events:none}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.legend em{font-style:normal;flex-basis:100%}#figs{color:var(--ink);flex-basis:100%}
+.legend{position:absolute;left:16px;right:16px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);pointer-events:none}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.legend em{font-style:normal;flex-basis:100%}#figs{color:var(--ink);font-size:14px;flex-basis:100%}
 .seg{position:absolute;top:14px;left:14px;display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;z-index:2}
 .seg button{height:32px;border:0;border-radius:7px;padding:0 12px;color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg)}
@@ -346,6 +346,7 @@ function reply(o) {
 
 <script src="fit.js"></script>
 <script src="chart.js"></script>
+<script src="body.js"></script>
 <script src="view3d.js"></script>
 <script>
 {
@@ -635,14 +636,15 @@ const drawTab=()=>tab==='photo'?updatePhoto():tab==='sketch'?drawSketch():draw3d
 const mids=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mid(x)]));
 let view=null;
 async function draw3d(){
- await lib(['three.min.js']);if(tab!=='body3d'||cur()!=='check')return;
+ await Promise.all([lib(['three.min.js']),VIEW3D.load('lib/body.bin')]);if(tab!=='body3d'||cur()!=='check')return;
  view=view||VIEW3D.viewer($('#canvas3d'));
  const{all}=judge(I),rows=I.chart.rows,body=bodyFor(I.cat),many=$('#allSizes').checked&&rows.length>1;
  const from=many?Math.max(0,Math.min(sel-1,rows.length-3)):sel,show=rows.length?rows.map((_,i)=>i).slice(from,from+(many?3:1)):[];
  const own=all[sel]&&S.garments[all[sel].comparedId];$('#ghostWrap').hidden=!own;$('#ghostName').textContent=own?'Overlay '+own.name:'';
- const fig=i=>({cat:I.cat,body,shape:B.shape,garment:mids(CHART.full(I.chart,rows[i])),zones:all[i].zones,ghost:own&&$('#ghost').checked?own.v:null});
- view.show(show.length?show.map(fig):[{cat:I.cat,body,shape:B.shape}]);
- $('#figs').textContent=many?'Left to right: '+show.map(i=>rows[i].s+' ('+VERDICT[all[i].verdict].toLowerCase()+')').join(', '):!rows.length?'':!CHART.full(I.chart,rows[sel])[isTop(I.cat)?'chest':'hip']?'The garment appears once its '+(isTop(I.cat)?'chest':'hip')+' width is known.':'';
+ const fig=i=>({cat:I.cat,body,sex:B.sex,shape:B.shape,garment:mids(CHART.full(I.chart,rows[i])),zones:all[i].zones,ghost:own&&$('#ghost').checked?own.v:null});
+ view.show(show.length?show.map(fig):[{cat:I.cat,body,sex:B.sex,shape:B.shape}]);
+ $('#figs').textContent=many?'Left to right: '+show.map(i=>rows[i].s+' ('+VERDICT[all[i].verdict].toLowerCase()+')').join(', '):!rows.length?'':!CHART.full(I.chart,rows[sel])[isTop(I.cat)?'chest':'hip']?(CHART.unclear(I.chart).length?'No clothes shown yet: answer the orange question on the right, flat or all around.':'No clothes shown yet: the chart has no '+(isTop(I.cat)?'chest':'hip')+' width.'):'';
+ $('#figs').style.color=$('#figs').textContent.startsWith('No clothes')?'var(--snug)':'';
 }
 function fillItem(){
  $('#iName').value=I.name||'';$('#iUrl').value=I.url||'';$('#iCat').value=I.cat;$('#iCut').value=I.cut;$('#iStretch').value=I.stretch;$('#iElastic').checked=!!I.elastic;$('#elWrap').hidden=isTop(I.cat);
