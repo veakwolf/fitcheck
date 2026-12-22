@@ -11,7 +11,7 @@
 <link rel="icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -36,6 +36,7 @@
 <details id="chartPicBox" hidden><summary>Chart picture</summary><a id="chartPicA" target="_blank" rel="noopener" title="Open full size"><img id="chartPic" alt="Size chart picture"></a></details>
 <div id="tblBox"><div class="scroll"><table class="chart" id="chart"></table></div>
 <div class="acts" style="margin-top:6px"><button type="button" class="ghost" id="addRow">Add size</button><button type="button" class="ghost" id="addCol">Add measurement</button></div></div>
+<p class="msg" id="targetNote"></p>
 <div id="chartNotes"></div>
 
 <div class="group">
@@ -76,7 +77,7 @@
 
 <div class="answer">
 <div class="body" id="answer">
-<div aria-live="polite"><h1 id="vSize"></h1><p id="vText"></p></div>
+<div aria-live="polite"><h1 id="vSize"></h1><p id="vText"></p><p class="note" id="beltNote" style="margin-top:8px" hidden>Uses your belly as your pants waist. If you wear pants lower, <a href="#body">add your pants waist</a>.</p></div>
 <div id="start"></div>
 <div id="chartAsk"></div>
 <div class="sizes" id="sizes" role="group" aria-label="Sizes"></div>
@@ -213,7 +214,7 @@ function reply(o) {
 <div class="head"><h2 id="gTitle">Add a piece</h2><button type="button" class="ghost" data-close>Close</button></div>
 <div><label class="f" for="gName">Name</label><input id="gName" placeholder="Black tee, size L"></div>
 <div><label class="f" id="lGcat">Type</label><div class="seg" role="group" aria-labelledby="lGcat" data-seg="gcat"><button type="button" data-o="top">T-shirt</button><button type="button" data-o="hoodie">Hoodie</button><button type="button" data-o="outer">Jacket</button><button type="button" data-o="bottom">Pants</button><button type="button" data-o="shorts">Shorts</button></div></div>
-<p class="msg">Lay it flat and measure widths edge to edge. The app doubles them.</p>
+<div class="art"><svg id="gArt" aria-hidden="true"></svg><p class="msg" id="gHow" aria-live="polite"></p></div>
 <div class="fields" id="gForm"></div>
 <div><label class="f" id="lGstr">Fabric stretch</label><div class="seg" role="group" aria-labelledby="lGstr" data-seg="gstretch"><button type="button" data-o="none">None</button><button type="button" data-o="some">Some</button><button type="button" data-o="high">High</button></div></div>
 <label class="check1" id="gElWrap"><input type="checkbox" id="gElastic"> Elastic waist</label>
@@ -242,10 +243,10 @@ function reply(o) {
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script src="fit.js?v=3"></script>
-<script src="chart.js?v=3"></script>
-<script src="body.js?v=3"></script>
-<script src="view3d.js?v=3"></script>
+<script src="fit.js?v=4"></script>
+<script src="chart.js?v=4"></script>
+<script src="body.js?v=4"></script>
+<script src="view3d.js?v=4"></script>
 <script>
 {
 const{KEYS,keysFor,mid}=CHART,{isTop,CUTS}=FIT;
@@ -264,7 +265,7 @@ const GROUPS={
  me:{t:'You',f:[['height','Height','cm','Standing straight, without shoes.'],['weight','Weight','kg','Optional, helps the model look right.']]},
  tee:{t:'T-shirts & shirts',f:[['chest','Chest','cm','Around the fullest part of the chest, under the arms.'],['shoulder','Shoulder width','cm','Across the back, from one shoulder bone to the other.'],['arm','Arm length','cm','From the shoulder bone to the wrist bone, arm relaxed.']]},
  outer:{t:'Hoodies & jackets',f:[['chest','Chest over a T-shirt','cm','Measure over what you usually wear underneath. Empty uses your T-shirt chest.'],['shoulder','Shoulder width','cm','Empty uses your T-shirt value.'],['arm','Arm length','cm','Empty uses your T-shirt value.']]},
- pants:{t:'Pants & shorts',f:[['waist','Waist','cm','Around the widest part of your stomach where pants sit. Also used to check the belly in tops.'],['hip','Hips','cm','Around the widest part of your seat.'],['thigh','Thigh','cm','Around the top of one thigh, just under the crotch.'],['inseam','Inseam','cm','From the crotch straight down to the floor.']]}
+ pants:{t:'Pants & shorts',f:[['belt','Pants waist','cm','Around you at the height where you wear your pants, often below the belly.'],['waist','Belly','cm','Around the widest part of your stomach. Used to check tops.'],['hip','Hips','cm','Around the widest part of your seat.'],['thigh','Thigh','cm','Around the top of one thigh, just under the crotch.'],['inseam','Inseam','cm','From the crotch straight down to the floor.']]}
 };
 
 /* ---------- storage ---------- */
@@ -300,7 +301,7 @@ function parseScan(name,buf){
 }
 function bodyFor(cat){
  const me=B.me||{},t=B.tee||{},o=B.outer||{},p=B.pants||{},g=grpOf(cat);
- const b={height:me.height,weight:me.weight,chest:t.chest,shoulder:t.shoulder,arm:t.arm,waist:p.waist,hip:p.hip,thigh:p.thigh,inseam:p.inseam,pref:(B[g]||{}).pref||'regular',layered:false};
+ const b={height:me.height,weight:me.weight,chest:t.chest,shoulder:t.shoulder,arm:t.arm,waist:p.waist,belt:p.belt,hip:p.hip,thigh:p.thigh,inseam:p.inseam,pref:(B[g]||{}).pref||'regular',layered:false};
  if(g==='outer'){b.chest=o.chest||t.chest;b.shoulder=o.shoulder||t.shoulder;b.arm=o.arm||t.arm;b.layered=!!o.chest}
  return b;
 }
@@ -309,6 +310,7 @@ const blankItem=(cat='top')=>({id:uid(),name:'',url:'',cat,cut:bodyFor(cat).pref
 // Older charts stored a guess for flat or around, so those are asked again.
 function normItem(x){
  if(!x.chart.v2){x.chart.flat={};x.chart.v2=true}
+ CHART.settle(x.chart);
  x.stretch=x.stretch||'none';delete x.mode;delete x.ref;return x;
 }
 Object.values(S.items).forEach(normItem);
@@ -318,18 +320,19 @@ let sel=0,tab='body3d',prodBlob=null,chartBlob=null,pasteRender=false;
 /* ---------- verdicts ---------- */
 const VERDICT={order:'Order',risky:'Risky',no:"Don't order",unknown:"Can't tell"};
 const LOOKS={small:'slimmer than you want',big:'looser than you want'};
-const BODY_L={height:'height',chest:'chest',shoulder:'shoulder width',arm:'arm length',waist:'waist',hip:'hips',thigh:'thigh',inseam:'inseam'};
+const BODY_L={height:'height',chest:'chest',shoulder:'shoulder width',arm:'arm length',belt:'pants waist',waist:'belly',hip:'hips',thigh:'thigh',inseam:'inseam'};
 const ZH={length:'衣长',chest:'胸围',shoulder:'肩宽',sleeve:'袖长',hem:'下摆',waist:'腰围',waistStretched:'松紧腰拉开后的最大腰围',hip:'臀围',thigh:'大腿围',pantlen:'裤长',inseam:'内裆长'};
-const lbl=k=>KEYS[k]?KEYS[k].l:k==='belly'?'Belly':k;
+const lbl=k=>k==='pantlen'?'Length':KEYS[k]?KEYS[k].l:k==='belly'?'Belly':k;
 const lows=ks=>ks.map(k=>lbl(k).toLowerCase()).join(', ');
-const colour=z=>!z||z.status==='unknown'?'var(--none)':z.status==='fail'?'var(--tight)':z.status==='risky'||z.look==='small'?'var(--snug)':z.look==='big'?'var(--loose)':'var(--fits)';
+const colour=z=>!z||z.status==='unknown'||z.unmeasured?'var(--none)':z.status==='fail'?'var(--tight)':z.status==='risky'||z.look==='small'?'var(--snug)':z.look==='big'?'var(--loose)':'var(--fits)';
 const evalFit=(it,garment,margins,owned=Object.values(S.garments))=>FIT.evaluate({cat:it.cat,cut:it.cut,stretch:it.stretch,elastic:it.elastic,body:bodyFor(it.cat),garment,margins:Object.assign({},B.margins,margins),owned});
 function judge(it){
  const doubt=CHART.warnings(it.chart).some(w=>!/largest first/.test(w));
  const all=it.chart.rows.map(row=>{const r=evalFit(it,CHART.full(it.chart,row));if(it.chart.unchecked&&r.verdict!=='no')r.verdict='unknown';else if(doubt&&r.verdict==='order'){r.verdict='risky';r.doubt=true}return r});
  return{all,best:FIT.best(all)};
 }
-const zoneText=z=>z.text+(LOOKS[z.look]?', '+LOOKS[z.look]:'');
+const LONG={small:'shorter than you want',big:'longer than you want'};
+const zoneText=z=>{const w=(/length|sleeve|pantlen|inseam/.test(z.k)?LONG:LOOKS)[z.look];return z.text+(w?', '+w:'')};
 function why(it,r){
  if(r.verdict==='no')return r.zones.filter(z=>z.status==='fail').map(z=>z.text).join('. ')+'.';
  if(r.verdict==='unknown'){
@@ -343,7 +346,7 @@ function why(it,r){
 const trust=r=>r.calibrated?`Compared with your ${r.comparedWith}.`:'Not calibrated: rate one like it in My clothes to match your taste.';
 function sellerMessage(it,row,r){
  const un=CHART.unclear(it.chart),ks=[...new Set([...un,...r.missing.filter(m=>m.side==='garment').map(m=>m.k)])];
- if(it.elastic&&!row.v.waistStretched)ks.push('waistStretched');
+ if(r.verdict!=='no')ks.push(...r.ask);
  return ks.length?`你好，请问${row.s&&row.s!=='?'?row.s+'码':'这款'}的${ks.map(k=>ZH[k]).join('、')}是多少厘米？麻烦平铺实际测量一下，并说明是平铺宽度还是一圈的尺寸，谢谢！`:'';
 }
 
@@ -365,7 +368,8 @@ function botShape(g,cut){
 function drawSketch(){
  const svg=$('#sketch'),row=I.chart.rows[sel];
  if(!row){svg.innerHTML='';return}
- const res=judge(I).all[sel],g=mids(CHART.full(I.chart,row)),b=bodyFor(I.cat),L=FIT.landmarks(b),top=isTop(I.cat),ref=S.garments[res.comparedId];
+ const res=judge(I).all[sel],g=mids(CHART.full(I.chart,row)),b=bodyFor(I.cat),L=FIT.landmarks(b),top=isTop(I.cat),belt=b.belt||b.waist,ref=S.garments[res.comparedId];
+ if(!top)L.waistW-=FIT.beltDrop(b,b.height);
  const st=k=>colour(res.zones.find(z=>z.k===k));
  const T=(x,y,t,c,a='middle',sz=3)=>`<text x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}" fill="${c||'var(--ink)'}" font-family="Inter,sans-serif" font-weight="600">${esc(t)}</text>`;
  const Ln=(x1,y1,x2,y2,c,dash)=>`<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${c||'var(--mute)'}" stroke-width="0.35" ${dash?'stroke-dasharray="1.2 1"':''}/>`;
@@ -389,7 +393,7 @@ function drawSketch(){
   if(ref){const rs=botShape(Object.assign({},ref.v),I.cut);h+=`<path d="${rs.d}" fill="none" stroke="var(--mute)" stroke-width="0.4" stroke-dasharray="1.5 1"/>`}
   h+=`<path d="${s.d}" fill="var(--bg)" stroke="var(--ink)" stroke-width="0.5" stroke-linejoin="round"/>`+Ln(-s.wf/2,4,s.wf/2,4)+Ln(0,4,0,s.rise-3);
   if(b.height){const fy=L.waistW,ky=L.waistW-L.knee;const y=I.cat==='shorts'?ky:fy;h+=Ln(-s.oc-16,y,s.oc+16,y,'var(--skin)',1)+T(-s.oc-17,y+1,I.cat==='shorts'?'your knee':'floor','var(--skin)','end',2.6)}
-  if(b.waist)h+=Ln(-b.waist/4,-2,b.waist/4,-2,'var(--skin)',1);
+  if(belt)h+=Ln(-belt/4,-2,belt/4,-2,'var(--skin)',1);
   if(g.waist)h+=T(0,-3.5,lab('waist'),st('waist'));
   if(g.hip)h+=Ln(-s.hf/2,s.hipY,s.hf/2,s.hipY,st('hip'))+T(0,s.hipY-1.5,lab('hip'),st('hip'));
   if(g.thigh)h+=Ln(s.ic,s.rise+3,s.oc,s.rise+3,st('thigh'))+T(s.oc+3,s.rise+4,lab('thigh'),st('thigh'),'start');
@@ -534,8 +538,9 @@ function toast(text,label,fn){
  if(label)t.querySelector('button').onclick=()=>{t.hidden=true;fn()};
  toastT=setTimeout(()=>{t.hidden=true},label?9000:3500);
 }
-const missingBody=()=>{const b=bodyFor('top');return Object.keys(BODY_L).filter(k=>!(b[k]>0))};
-function drawNav(){const n=Object.keys(S.items).length;$('#nSaved').hidden=!n;$('#nSaved').textContent=n;$('#nBody').hidden=!missingBody().length}
+// Without a pants waist the belly number is used, so it only counts as missing when asked for everything.
+const missingBody=all=>{const b=bodyFor('top');return Object.keys(BODY_L).filter(k=>!(b[k]>0)&&(all||k!=='belt'))};
+function drawNav(){const n=Object.keys(S.items).length;$('#nSaved').hidden=!n;$('#nSaved').textContent=n;$('#nBody').hidden=!missingBody(true).length}
 
 /* ---------- check view ---------- */
 function setTab(t){
@@ -573,10 +578,30 @@ function drawPics(){
 const shown=v=>v==null?'':typeof v==='object'?v.lo+'-'+v.hi:v;
 function drawChart(){
  const c=I.chart,ks=keysFor(I.cat),n=c.rows.length;$('#zChart').classList.toggle('has',n>0);$('#tblBox').hidden=!n;$('#typeChart').hidden=n>0;$('#pasteBtn').textContent=n?'Paste a new chart':'Paste';
- const opts=k=>'<option value="">-</option>'+Object.keys(KEYS).filter(x=>ks.includes(x)||x===k).map(x=>`<option value="${x}"${x===k?' selected':''}>${KEYS[x].l}</option>`).join('');
- $('#chart').innerHTML='<thead><tr><th></th>'+c.cols.map((k,i)=>`<th><select data-col="${i}" aria-label="Column ${i+1}" title="Change what this column is">${opts(k)}</select>${KEYS[k]&&KEYS[k].c?`<select data-flat="${k}" class="${c.flat[k]==null?'need':''}" aria-label="${KEYS[k].l}: flat or around" title="Flat is edge to edge. Around is the full circle."><option value="">flat?</option><option value="1"${c.flat[k]===true?' selected':''}>flat</option><option value="0"${c.flat[k]===false?' selected':''}>around</option></select>`:''}</th>`).join('')+'<th></th></tr></thead><tbody>'+
+ const opts=k=>'<option value="">-</option>'+Object.keys(KEYS).filter(x=>ks.includes(x)||x===k).map(x=>`<option value="${x}"${x===k?' selected':''}>${lbl(x)}</option>`).join('');
+ $('#chart').innerHTML='<thead><tr><th></th>'+c.cols.map((k,i)=>`<th><select data-col="${i}" aria-label="Column ${i+1}" title="Change what this column is">${opts(k)}</select>${KEYS[k]&&KEYS[k].c?`<select data-flat="${k}" class="${c.flat[k]==null?'need':''}" aria-label="${KEYS[k].l}: flat or around" title="Flat is edge to edge. Around is the full circle."><option value="">flat?</option><option value="1"${c.flat[k]===true?' selected':''}>flat</option><option value="0"${c.flat[k]===false?' selected':''}>around</option></select>`:''}</th>`).join('')+'<th></th></tr><tr id="target"></tr></thead><tbody>'+
   c.rows.map((r,ri)=>`<tr><td><input data-s="${ri}" value="${esc(r.s)}" aria-label="Size"></td>`+c.cols.map(k=>`<td><input inputmode="decimal" data-r="${ri}" data-k="${k}" value="${shown(r.v[k])}" aria-label="${esc(r.s)} ${KEYS[k]?KEYS[k].l:''}"></td>`).join('')+`<td><button class="x" type="button" data-del="${ri}" aria-label="Remove size ${esc(r.s)}">×</button></td></tr>`).join('')+'</tbody>';
 }
+const flatDiv=k=>KEYS[k]&&KEYS[k].c&&I.chart.flat[k]===true?2:1;
+// The shopper's own numbers in the shop's format, and how every size compares with them.
+function drawTarget(all){
+ const c=I.chart,r=all[sel];if(!r){$('#targetNote').textContent='';return}
+ const z=(x,k)=>x.zones.find(q=>q.k===k&&q.target!=null);
+ $('#target').innerHTML='<th scope="row">Target</th>'+c.cols.map(k=>{const q=z(r,k);return`<td>${q?r1(Math.round(q.target/flatDiv(k)*2)/2):''}</td>`}).join('')+'<td></td>';
+ document.querySelectorAll('#chart [data-r]').forEach(i=>{const q=z(all[+i.dataset.r],i.dataset.k);
+  i.dataset.m=!q?'':q.status==='fail'?'small':q.status==='pass'&&Math.abs(q.miss)<=3?'near':q.status==='pass'&&q.miss>0?'big':'off';i.title=q?zoneText(q):''});
+ $('#targetNote').textContent=r.comparedWith?'Target from your '+r.comparedWith+'. Shops can be 1-3 cm off.':`Target from your body and ${I.cut==='oversized'?'an':'a'} ${I.cut} fit. Shops can be 1-3 cm off.`;
+}
+// Flat or around, worked out again after an edit.
+function settle(){
+ CHART.settle(I.chart);
+ document.querySelectorAll('#chart [data-flat]').forEach(s=>{const f=I.chart.flat[s.dataset.flat];s.value=f==null?'':f?'1':'0';s.classList.toggle('need',f==null)});
+}
+function autoNote(){
+ const c=I.chart,ks=c.cols.filter(k=>(c.auto||{})[k]),of=f=>ks.filter(k=>c.flat[k]===f).map(k=>lbl(k).toLowerCase()).join(', '),flat=of(true),full=of(false);
+ return[flat&&`Measured flat, so doubled: ${flat}.`,full&&`Measured all the way around: ${full}.`].filter(Boolean).join(' ')+(ks.length?' Click the word in the table to change it.':'');
+}
+const pickBest=()=>{sel=Math.max(0,judge(I).best)};
 // An item with a chart is kept in Saved without asking.
 function saveDraft(){S.draft=I;if(I.chart.rows.length){S.items[I.id]=clone(I);put('i_'+I.id,S.items[I.id])}else save()}
 let drawT=null;
@@ -586,14 +611,15 @@ function refresh(){
  const noBody=row&&r.verdict==='unknown'&&r.missing.some(m=>m.side==='body');
  $('#vSize').textContent=!row?(lost.length?'Will it fit you?':'Ready for a size chart'):none?'No size fits you':r.verdict==='unknown'?(asked?'Check this first':noBody?'Your measurements are missing':"Can't tell yet"):{order:'Order size '+row.s,risky:'Size '+row.s+' is risky',no:"Don't order size "+row.s}[r.verdict];
  $('#vSize').className=row&&r.verdict!=='unknown'?'v-'+r.verdict:'';
- $('#vText').textContent=!row?(lost.length?'':'Paste a chart to see which size is safe to order.'):asked&&r.verdict==='unknown'?'':(none?'Size '+row.s+': ':'')+why(I,r)+(r.verdict==='no'&&!none&&best>=0&&all[best].verdict!=='unknown'?` ${rows[best].s} is the better choice.`:'');
+ $('#vText').textContent=!row?(lost.length?'':'Paste a chart to see which size is safe to order.'):asked&&r.verdict==='unknown'?'':(none?'Size '+row.s+': ':'')+why(I,r)+(r.verdict==='no'&&!none&&best>=0&&all[best].verdict!=='unknown'?` ${rows[best].s} is the better choice.`:'')+(sel===best&&rows.length>1&&r.verdict!=='unknown'?' Closest to your target.':'');
  $('#sizes').innerHTML=rows.map((x,i)=>`<button type="button" data-size="${i}" aria-pressed="${i===sel}" title="${esc(why(I,all[i]))}">${esc(x.s||'?')}<small class="v-${all[i].verdict}">${{order:'Order',risky:'Risky',no:'No',unknown:'?'}[all[i].verdict]}</small></button>`).join('');
  if(held&&rows.length)$(`#sizes [data-size="${sel}"]`).focus();
  document.querySelectorAll('#chart tbody tr').forEach((t,i)=>t.classList.toggle('sel',i===sel));
  $('#detail').hidden=!row;$('#detail').innerHTML=row?r.zones.map(z=>`<div><i class="dot" style="background:${colour(z)}"></i><span>${lbl(z.k)}</span>${esc(zoneText(z))}</div>`).join(''):'';
  $('#vTrust').textContent=row&&r.verdict!=='unknown'?trust(r):'';
  const ask=row?sellerMessage(I,row,r):'';$('#sellerText').textContent=ask;$('#seller').hidden=!ask||asked;$('#qcBox').hidden=!row;
- $('#chartNotes').innerHTML=[...(I.chart.notes||[]),...CHART.warnings(I.chart)].map(w=>`<p class="note">${esc(w)}</p>`).join('');
+ drawTarget(all);const auto=autoNote();$('#beltNote').hidden=!row||isTop(I.cat)||bodyFor(I.cat).belt>0;
+ $('#chartNotes').innerHTML=(auto?`<p class="msg">${esc(auto)}</p>`:'')+[...(I.chart.notes||[]),...CHART.warnings(I.chart)].map(w=>`<p class="note">${esc(w)}</p>`).join('');
  $('#start').innerHTML=row?'':startSteps(lost);
  $('#foot').innerHTML=asked?'':!row?(lost.length?'<a class="btn pri big" href="#body">Add my measurements</a>':'<button type="button" class="pri big" data-act="paste">Paste size chart</button>'):
   (noBody?'<a class="btn pri big" href="#body">Add my measurements</a>':ask?'<button type="button" class="pri big" data-act="seller">Copy message to seller</button>':'<button type="button" class="pri big" data-act="new">Check another item</button>')+'<small>Saved automatically</small>';
@@ -603,7 +629,7 @@ function refresh(){
 function startSteps(lost){
  if(cfg.skipStart||(!lost.length&&Object.keys(S.garments).length))return'';
  const step=(n,done,href,t,d)=>`<li${done?' class="done"':''}><${href?`a href="${href}"`:'div'}><i>${done?'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-label="Done"><path d="M2 6.5 5 9l5-6"/></svg>':n}</i><span><b>${t}</b><small>${d}</small></span></${href?'a':'div'}></li>`;
- return'<ol class="steps">'+step(1,!lost.length,'#body','Measure yourself',lost.length&&lost.length<8?'Still missing: '+lost.map(k=>BODY_L[k]).join(', '):'Eight numbers with a soft tape')+
+ return'<ol class="steps">'+step(1,!lost.length,'#body','Measure yourself',lost.length&&lost.length<8?'Still missing: '+lost.map(k=>BODY_L[k]).join(', '):'Nine numbers with a soft tape')+
   step(2,Object.keys(S.garments).length>0,'#clothes','Add one piece you own','Optional. Makes the verdicts match your taste.')+step(3,false,'','Paste a size chart','From Taobao, Weidian, 1688 or any shop')+'</ol><button type="button" class="ghost" data-act="skip">Hide these steps</button>';
 }
 // Questions that block a verdict. Returns true while there is one.
@@ -620,7 +646,9 @@ function drawAsk(){
 
 /* ---------- warehouse check ---------- */
 const qcKeys=()=>(isTop(I.cat)?['chest','hem','shoulder','length','sleeve']:['waist',I.elastic&&'waistStretched','hip','thigh',I.cat==='bottom'&&'pantlen']).filter(Boolean);
-const numFields=(keys,attr,v)=>keys.map(k=>`<div><label class="f" for="${attr}_${k}">${KEYS[k].l}${KEYS[k].c?' (flat)':''}</label><div class="unit"><input id="${attr}_${k}" data-${attr}="${k}" inputmode="decimal" value="${v[k]??''}"><em>cm</em></div></div>`).join('');
+const doubled=x=>{const n=parseFloat(String(x??'').replace(',','.'));return n>0?r1(n)+' flat = '+r1(n*2)+' around':''};
+document.addEventListener('input',e=>{const o=e.target.id&&document.querySelector(`[data-dbl="${CSS.escape(e.target.id)}"]`);if(o)o.textContent=doubled(e.target.value)});
+const numFields=(keys,attr,v)=>keys.map(k=>`<div><label class="f" for="${attr}_${k}">${KEYS[k].l}${KEYS[k].c?' (flat)':''}</label><div class="unit"><input id="${attr}_${k}" data-${attr}="${k}" inputmode="decimal" value="${v[k]??''}"><em>cm</em></div>${KEYS[k].c?`<small data-dbl="${attr}_${k}">${doubled(v[k])}</small>`:''}</div>`).join('');
 function drawQc(){
  const row=I.chart.rows[sel],qc=I.qc&&row&&I.qc.s===row.s?I.qc.v:{};
  $('#qcForm').innerHTML=numFields(qcKeys(),'qc',qc);updateQc();
@@ -638,13 +666,14 @@ function updateQc(){
 let raw='';
 const catWord={top:'a T-shirt',hoodie:'a hoodie',outer:'a jacket',bottom:'pants',shorts:'shorts'};
 function useChart(chart,extra){
- I.chart=Object.assign({cols:chart.cols,rows:chart.rows,flat:chart.flat,notes:chart.warnings,v2:true},extra);
+ I.chart=Object.assign({cols:chart.cols,rows:chart.rows,flat:chart.flat,auto:chart.auto,odd:chart.odd,notes:chart.warnings,v2:true},extra);
  sel=Math.max(0,judge(I).best);fillItem();refresh();saveDraft();
 }
 function toCat(c){if(!CATS[c]||c===I.cat)return;I.cat=c;I.cut=bodyFor(c).pref;$('#catNote').textContent='Set to '+catWord[c]+' from the chart. Click to change.'}
 function readText(tx,keepCat){
  if(!keepCat){$('#catNote').textContent='';toCat(CHART.typeOf(tx,I.cat))}
  const c=CHART.parse(tx,I.cat);if(!c){fillItem();if(!gKey()){$('#readMsg').textContent='No size table found in that text. Copy the whole table, or type it in.';return}return readChart(null,tx)}
+ if(!isTop(I.cat)&&CHART.elastic(tx))I.elastic=true;
  raw=tx;chartBlob=null;idbPut('c|'+I.id,null);useChart(c);$('#readMsg').textContent='Read '+c.rows.length+' sizes'+(c.unit==='in'?', converted from inches':'')+'.';
 }
 async function readChart(blob,text){
@@ -654,15 +683,16 @@ async function readChart(blob,text){
  msg.textContent='Reading the chart…';
  try{
   const j=await gemJson(`You read clothing size charts from Chinese shopping sites (Taobao, Weidian, 1688) and others. Return only JSON:
-{"category":"top"|"hoodie"|"outer"|"bottom"|"shorts","unit":"cm"|"in","sizes":[{"size":"M","length":70,"chest":"112-116"}],"labels":{"chest":"胸围"},"note":"short English note on anything odd"}
+{"category":"top"|"hoodie"|"outer"|"bottom"|"shorts","unit":"cm"|"in","elastic":true|false,"sizes":[{"size":"M","length":70,"chest":"112-116"}],"labels":{"chest":"胸围"},"note":"short English note on anything odd"}
 category: top = T-shirt or shirt, hoodie = hoodie or sweatshirt, outer = jacket or coat, bottom = long pants, shorts = shorts.
 Measurement keys: length (衣长), chest (胸围, 胸宽), shoulder (肩宽), sleeve (袖长), hem (下摆), waist (腰围), waistStretched (拉伸腰围), hip (臀围), thigh (大腿围), opening (脚口), pantlen (裤长, outseam), inseam (内长), rise (前裆).
-Copy every number exactly as printed, never convert, double or halve it. Write ranges as "112-116". Leave out any number you cannot read clearly. labels = the exact printed column header for each key, including words such as 宽, 围, 1/2 or flat. Skip recommended height and weight columns but mention them in note.
+Copy every number exactly as printed, never convert, double or halve it. Write ranges as "112-116". Leave out any number you cannot read clearly. labels = the exact printed column header for each key, including words such as 宽, 围, 1/2 or flat. Skip recommended height and weight columns but mention them in note. elastic = true only if the picture says the waistband is elastic (松紧). Read only the size table: skip how-to-measure examples and repeated sample rows. If two tables give different numbers for the same size, return both rows with the same size name.
 ${blob?'The size chart is in the attached image.':'Size chart text:\n'+String(text).slice(0,6000)}`,blob);
   if(I!==it)return;
   if(!j||!Array.isArray(j.sizes)||!j.sizes.length){msg.textContent='No size chart found in that. Try a tighter crop.';return}
   toCat(j.category);
   const rows=j.sizes.map(s=>{const v={};for(const k in s)if(KEYS[k]){const n=CHART.num(String(s[k]).replace(/\s*[-–~]\s*/,'~'));if(n!=null)v[k]=n}return{s:String(s.size||'?').slice(0,12),v}});
+  if(!isTop(I.cat)&&j.elastic===true)I.elastic=true;
   raw='';useChart(CHART.build(rows,j.labels||{},j.unit==='in',[]),{unchecked:true});
   msg.textContent='Read '+rows.length+' sizes. '+String(j.note||'').slice(0,200);
  }catch(e){if(I===it)msg.textContent='Could not read it: '+(e&&e.message||e)}
@@ -705,7 +735,7 @@ async function openItem(id){
 async function copyText(t,btn){const was=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='Copied';setTimeout(()=>btn.textContent=was,1600)}catch(e){btn.textContent='Could not copy'}}
 
 /* ---------- body view ---------- */
-const BODY_R={height:[130,220],weight:[35,220],chest:[65,170],shoulder:[30,65],arm:[42,85],waist:[48,170],hip:[65,170],thigh:[32,100],inseam:[50,110]};
+const BODY_R={height:[130,220],weight:[35,220],chest:[65,170],shoulder:[30,65],arm:[42,85],waist:[48,170],hip:[65,170],thigh:[32,100],inseam:[50,110],belt:[48,170]};
 function oddBody(g,k){
  const v=(B[g]||{})[k],[lo,hi]=BODY_R[k],inch=r1(v*2.54);if(!(v>0)||v>=lo&&v<=hi)return'';
  return k!=='weight'&&inch>=lo&&inch<=hi?`${v} cm looks like inches.<button type="button" data-fix="${g}.${k}" data-v="${inch}">Use ${inch} cm</button>`:'That looks wrong. Check the number.';
@@ -724,8 +754,8 @@ let tapeAt=null,bodyT=null;
 async function drawBody(){
  const view=await viewer('#canvasB');if(cur()!=='body')return;
  view.show([{cat:'top',body:bodyFor(tapeAt&&tapeAt[0]==='outer'?'outer':'top'),sex:B.sex,shape:B.shape,tape:tapeAt&&tapeAt[1]}]);
- const lost=missingBody(),f=tapeAt&&GROUPS[tapeAt[0]].f.find(x=>x[0]===tapeAt[1]);
- $('#tapeText').textContent=f?f[1]+': '+f[3]:lost.length===8?'An average body until you add your numbers.':lost.length?'Estimated until you add: '+lost.map(k=>BODY_L[k]).join(', ')+'.':'This is you, from your measurements.';
+ const lost=missingBody(true),f=tapeAt&&GROUPS[tapeAt[0]].f.find(x=>x[0]===tapeAt[1]);
+ $('#tapeText').textContent=f?f[1]+': '+f[3]:lost.length===9?'An average body until you add your numbers.':lost.length?'Estimated until you add: '+lost.map(k=>BODY_L[k]).join(', ')+'.':'This is you, from your measurements.';
 }
 const drawBodySoon=()=>{clearTimeout(bodyT);bodyT=setTimeout(drawBody,250)};
 function saveBody(){S.profile=B;put('profile',B)}
@@ -779,10 +809,22 @@ function predict(g){
  for(const z of r.zones)if(z.status!=='unknown')p[z.k]=z.status==='fail'||z.look==='small'?'tight':z.look==='big'?'loose':'good';
  return p;
 }
+const HOW={length:'From the top of the shoulder, next to the collar, straight down to the hem.',chest:'Armpit to armpit, straight across.',shoulder:'Shoulder seam to shoulder seam, across the back.',sleeve:'From the shoulder seam to the end of the sleeve.',hem:'Straight across the bottom edge.',waist:'Straight across, edge to edge.',
+ waistStretched:'Pull the waistband as wide as it goes, then measure across.',hip:'Straight across the widest part, about 18-23 cm below the waistband.',thigh:'Straight across one leg, just under the crotch.',opening:'Straight across the bottom of one leg.',pantlen:'From the top of the waistband down the outside of the leg to the hem.',inseam:'From the crotch seam down the inside of the leg to the hem.',rise:'From the crotch seam up to the top of the waistband.'};
+// The garment laid flat, with a line for every measurement and the chosen one highlighted.
+function drawMeasure(cat,on){
+ const top=isTop(cat),s=top?topShape(cat,{sleeve:cat==='top'?21:56},'regular'):botShape({pantlen:cat==='shorts'?50:100},'regular'),up=x=>-x;
+ const at=top?{length:[[s.nw/2,0],[s.nw/2,s.L]],chest:[[up(s.W/2),s.ar[1]+1],[s.W/2,s.ar[1]+1]],shoulder:[[-s.S/2,4],[s.S/2,4]],sleeve:[s.sh,s.et],hem:[[-s.hemW/2,s.L],[s.hemW/2,s.L]],waist:[[-s.W/2,s.L*.68],[s.W/2,s.L*.68]]}
+  :{waist:[[-s.wf/2,0],[s.wf/2,0]],waistStretched:[[-s.wf/2-7,-4],[s.wf/2+7,-4]],hip:[[-s.hf/2,s.hipY],[s.hf/2,s.hipY]],thigh:[[s.ic,s.rise+2],[s.oc,s.rise+2]],opening:[[s.hi,s.L],[s.ho,s.L]],pantlen:[[-s.wf/2,0],[-s.hf/2,s.hipY],[-s.oc,s.rise],[-s.ho,s.L]],inseam:[[-s.ic,s.rise],[-s.hi,s.L]],rise:[[0,0],[0,s.rise]]};
+ const line=k=>{const p=at[k],a=k===on;return`<polyline points="${p.map(q=>q.map(r1).join()).join(' ')}" fill="none" stroke="${a?'var(--ink)':'#6a6a6a'}" stroke-width="${a?1.3:.5}"${a?'':' stroke-dasharray="1.6 1.4"'}/>`+(a?[p[0],p[p.length-1]].map(q=>`<circle cx="${r1(q[0])}" cy="${r1(q[1])}" r="1.8" fill="var(--ink)"/>`).join(''):'')};
+ const w=(top?Math.max(s.et[0],s.W/2):s.ho)+6,h=s.L+12,ks=Object.keys(at).filter(k=>k!==on&&k!=='waistStretched');if(on)ks.push(on);
+ $('#gArt').setAttribute('viewBox',`${r1(-w)} -8 ${r1(w*2)} ${r1(h)}`);$('#gArt').innerHTML=`<path d="${s.d}" fill="#383838" stroke="#8a8a8a" stroke-width=".6" stroke-linejoin="round"/>`+ks.map(line).join('');
+ $('#gHow').textContent=on?KEYS[on].l+': '+HOW[on]:'Lay it flat, smooth it out without stretching. Click a field to see where to measure.';
+}
 function fillGForm(){
  const cat=getSeg('gcat'),g=gEdit?S.garments[gEdit]:null,v={};
  if(g)for(const k in g.v)v[k]=KEYS[k]&&KEYS[k].c?r1(g.v[k]/2):g.v[k];
- $('#gForm').innerHTML=numFields(keysFor(cat),'gk',v);$('#gElWrap').hidden=isTop(cat);
+ $('#gForm').innerHTML=numFields(keysFor(cat),'gk',v);$('#gElWrap').hidden=isTop(cat);drawMeasure(cat);
 }
 function openPiece(id){
  gEdit=id||null;const g=id&&S.garments[id];$('#gTitle').textContent=g?'Edit '+g.name:'Add a piece';$('#gName').value=g?g.name:'';$('#gMsg').textContent='';
@@ -859,17 +901,19 @@ function rerender(){const v=cur();drawNav();if(v==='body')fillBody();if(v==='clo
 function route(){const v=cur();document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('header [data-v]').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);rerender()}
 
 /* ---------- events: check ---------- */
+// An answer from the user, which the automatic reading no longer changes.
+function setFlat(k,v){I.chart.flat[k]=v;delete(I.chart.auto||{})[k];if(v!=null)delete(I.chart.odd||{})[k]}
 $('#check').addEventListener('input',e=>{const t=e.target;
  if(t.id==='iName')I.name=t.value;else if(t.id==='iUrl')I.url=t.value.trim();
  else if(t.dataset.s!=null){I.chart.rows[+t.dataset.s].s=t.value;refresh()}
- else if(t.dataset.r!=null){I.chart.rows[+t.dataset.r].v[t.dataset.k]=CHART.num(t.value.replace(',','.').replace(/\s*[-–~]\s*/,'~'));raw='';refresh()}
+ else if(t.dataset.r!=null){I.chart.rows[+t.dataset.r].v[t.dataset.k]=CHART.num(t.value.replace(',','.').replace(/\s*[-–~]\s*/,'~'));raw='';settle();refresh()}
  else if(t.dataset.qc){const row=I.chart.rows[sel];if(!row)return;if(!I.qc||I.qc.s!==row.s)I.qc={s:row.s,v:{}};I.qc.v[t.dataset.qc]=parseFloat(t.value.replace(',','.'))||null;updateQc()}
  else return;saveDraft()});
 $('#check').addEventListener('change',e=>{const t=e.target;
  if(t.id==='allSizes'||t.id==='ghost'){draw3d();return}
  if(t.id==='iElastic'){I.elastic=t.checked;drawQc()}
- else if(t.dataset.col!=null){const i=+t.dataset.col,old=I.chart.cols[i];if(I.chart.cols.includes(t.value)){t.value=old;toast('Another column already has that measurement');return}I.chart.cols[i]=t.value;delete I.chart.flat[t.value];I.chart.rows.forEach(r=>{r.v[t.value]=r.v[old];delete r.v[old]});raw='';drawChart()}
- else if(t.dataset.flat){I.chart.flat[t.dataset.flat]=t.value===''?null:t.value==='1';drawChart()}
+ else if(t.dataset.col!=null){const i=+t.dataset.col,old=I.chart.cols[i];if(I.chart.cols.includes(t.value)){t.value=old;toast('Another column already has that measurement');return}I.chart.cols[i]=t.value;delete I.chart.flat[t.value];delete(I.chart.auto||{})[t.value];delete(I.chart.odd||{})[old];I.chart.rows.forEach(r=>{r.v[t.value]=r.v[old];delete r.v[old]});CHART.settle(I.chart);raw='';drawChart()}
+ else if(t.dataset.flat){setFlat(t.dataset.flat,t.value===''?null:t.value==='1');CHART.settle(I.chart);drawChart()}
  else if(t.id==='fChart'){const f=t.files[0];t.value='';if(f)readChart(f);return}
  else if(t.id==='fPhoto'){const f=t.files[0];t.value='';if(f)setProduct(f);return}
  else return;refresh();saveDraft()});
@@ -878,17 +922,17 @@ $('#check').addEventListener('click',async e=>{const t=e.target.closest('button'
  if(seg){const k=seg.dataset.seg;if(k==='cat')return setCat(t.dataset.o);I[k]=t.dataset.o;setSeg(k,t.dataset.o);refresh();saveDraft();return}
  if(t.dataset.size!=null){sel=+t.dataset.size;drawQc();refresh();return}
  const answered=()=>{drawChart();drawPics();sel=Math.max(0,judge(I).best);drawQc();refresh();saveDraft();const b=$('#chartAsk button')||$(`#sizes [data-size="${sel}"]`);if(b)b.focus({preventScroll:true});scrollTo(0,0)};
- if(t.dataset.setflat){I.chart.flat[t.dataset.setflat]=t.dataset.v==='1';return answered()}
+ if(t.dataset.setflat){setFlat(t.dataset.setflat,t.dataset.v==='1');CHART.settle(I.chart);return answered()}
  if(t.dataset.turn){(await viewer('#canvas3d')).turn(+t.dataset.turn);return}
  if(t.dataset.tab){$('#views').open=false;setTab(t.dataset.tab);return}
- if(t.dataset.del!=null){const i=+t.dataset.del,row=I.chart.rows[i],it=I;I.chart.rows.splice(i,1);raw='';fillItem();refresh();saveDraft();toast('Removed size '+row.s,'Undo',()=>{if(I!==it)return;I.chart.rows.splice(i,0,row);fillItem();refresh();saveDraft()});return}
+ if(t.dataset.del!=null){const i=+t.dataset.del,row=I.chart.rows[i],it=I;I.chart.rows.splice(i,1);CHART.settle(I.chart);raw='';pickBest();fillItem();refresh();saveDraft();toast('Removed size '+row.s,'Undo',()=>{if(I!==it)return;I.chart.rows.splice(i,0,row);CHART.settle(I.chart);pickBest();fillItem();refresh();saveDraft()});return}
  switch(t.dataset.act||t.id){
   case'addRow':case'typeChart':{const last=I.chart.rows[I.chart.rows.length-1];I.chart.rows.push({s:last?'':'M',v:last?{...last.v}:{}});raw='';fillItem();refresh();saveDraft();document.querySelector(`[data-s="${I.chart.rows.length-1}"]`).select();break}
   case'addCol':{const k=keysFor(I.cat).find(k=>!I.chart.cols.includes(k));if(k){I.chart.cols.push(k);drawChart();saveDraft()}break}
   case'paste':case'pasteBtn':pasteButton();break;
   case'pickChart':$('#fChart').click();break;case'zPhoto':$('#fPhoto').click();break;case'swapPics':swapPics();break;
   case'chartOk':delete I.chart.unchecked;answered();break;
-  case'flatAll':for(const k of CHART.unclear(I.chart))I.chart.flat[k]=t.dataset.v==='1';answered();break;
+  case'flatAll':for(const k of CHART.unclear(I.chart))setFlat(k,t.dataset.v==='1');answered();break;
   case'seller':copyText($('#sellerText').textContent,t);break;
   case'skip':cfg.skipStart=true;keepCfg();refresh();break;
   case'new':case'newItem':newItem();break;
@@ -916,7 +960,7 @@ for(const[id,use]of[['zChart',readChart],['zPhoto',setProduct]]){const z=$('#'+i
 
 /* ---------- events: body ---------- */
 $('#body').addEventListener('input',e=>{const t=e.target;
- if(t.dataset.g){const n=parseFloat(t.value.replace(',','.'));(B[t.dataset.g]=B[t.dataset.g]||{})[t.dataset.k]=isFinite(n)?n:null;saveBody();if(t.dataset.g==='tee')fillOuterPh();drawBodySoon()}
+ if(t.dataset.g){const n=parseFloat(t.value.replace(',','.'));(B[t.dataset.g]=B[t.dataset.g]||{})[t.dataset.k]=isFinite(n)?n:null;saveBody();pickBest();if(t.dataset.g==='tee')fillOuterPh();drawBodySoon()}
  else if(t.dataset.m){const v=parseFloat(t.value.replace(',','.'));if(v>=0){(B.margins=B.margins||{})[t.dataset.m]=v;saveBody()}}});
 function fillOuterPh(){for(const k of['chest','shoulder','arm']){const i=$('#b_outer_'+k);if(i)i.placeholder=(B.tee||{})[k]??''}}
 $('#body').addEventListener('change',e=>{const t=e.target;
@@ -947,6 +991,7 @@ $('#avRef').addEventListener('click',()=>$('#avRefF').click());
 /* ---------- events: clothes, saved ---------- */
 $('#gAdd').addEventListener('click',()=>openPiece());
 $('#gDlg').addEventListener('click',e=>{const t=e.target.closest('[data-seg] button');if(!t)return;setSeg(t.closest('[data-seg]').dataset.seg,t.dataset.o);if(t.closest('[data-seg="gcat"]'))fillGForm()});
+$('#gForm').addEventListener('focusin',e=>{if(e.target.dataset.gk)drawMeasure(getSeg('gcat'),e.target.dataset.gk)});
 $('#gSave').addEventListener('click',()=>{const name=$('#gName').value.trim();if(!name){$('#gMsg').textContent='Give it a name first.';$('#gName').focus();return}
  const v={};document.querySelectorAll('[data-gk]').forEach(i=>{const n=parseFloat(i.value.replace(',','.'));if(isFinite(n)&&n>0)v[i.dataset.gk]=KEYS[i.dataset.gk].c?n*2:n});
  if(!Object.keys(v).length){$('#gMsg').textContent='Add at least one measurement.';return}
@@ -981,7 +1026,7 @@ $('#bkLoad').addEventListener('click',()=>{try{const o=JSON.parse($('#bkIn').val
 addEventListener('hashchange',route);
 
 /* ---------- start ---------- */
-fillCfg();route();
+fillCfg();pickBest();route();
 (async()=>{try{avatar=await idbGet('avatar');showAvatar();prodBlob=await idbGet('p|'+I.id);chartBlob=await idbGet('c|'+I.id);drawPics();if(tab==='photo')updatePhoto()}catch(e){saveFailed()}})();
 sheetSync();
 }

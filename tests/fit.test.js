@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert');
 const FIT=require('../fit.js');
 const body={height:175,chest:100,shoulder:45,arm:60,waist:88,hip:100,thigh:58,inseam:79};
-const tee={chest:114,shoulder:47,length:66},jeans={waist:91.5,hip:109,thigh:67,pantlen:101};
+const tee={chest:114,shoulder:47,length:66},jeans={waist:92.5,hip:109,thigh:67,pantlen:101};
 const run=(garment,o={})=>FIT.evaluate({cat:'top',cut:'regular',body,garment,...o});
 const pants=(garment,o={})=>run(garment,{cat:'bottom',...o});
 const zone=(r,k)=>r.zones.find(z=>z.k===k);
@@ -32,11 +32,39 @@ test('big belly fails even when the chest fits',()=>{
 test('borderline room is risky because of measuring error',()=>assert.equal(run({...tee,chest:105},{cut:'slim'}).verdict,'risky'));
 test('a wide range is judged by its low end',()=>assert.equal(zone(run({...tee,chest:{lo:104,hi:120}}),'chest').status,'risky'));
 test('elastic waist',()=>{
- const o={elastic:true},g={...jeans,waist:74};
+ const o={elastic:true},g={...jeans,waist:80};
  assert.equal(pants(g,o).verdict,'risky');
  assert.equal(pants({...g,waistStretched:85},o).verdict,'no');
  assert.equal(pants({...g,waistStretched:110},o).verdict,'order');
  assert.equal(pants({...g,waist:55,waistStretched:110},o).verdict,'no');
+});
+test('elastic waistband of 88 cm follows the seller guide',()=>{
+ const at=w=>zone(FIT.evaluate({cat:'shorts',cut:'regular',elastic:true,body:{...body,waist:w,hip:98},garment:{waist:88,hip:108}}),'waist');
+ assert.equal(at(85).look,'big');assert.match(at(85).text,/drawstring/);
+ for(const w of[89,92,96,100,101])assert.deepEqual([at(w).status,at(w).look],['pass','match'],String(w));
+ for(const w of[103,107,110])assert.equal(at(w).status,'risky',String(w));
+ assert.equal(at(112).status,'fail');
+ const hips=zone(FIT.evaluate({cat:'shorts',elastic:true,body:{...body,waist:96,hip:118},garment:{waist:88,hip:128}}),'waist');
+ assert.equal(hips.status,'risky');assert.match(hips.text,/over your hips/);
+});
+test('a waistband near its limit loses to a looser size',()=>{
+ const o={cat:'shorts',cut:'regular',elastic:true,body:{...body,waist:108,hip:98}},all=[88,94,100,106].map((waist,i)=>FIT.evaluate({...o,garment:{waist,hip:112+4*i}}));
+ assert.equal(FIT.best(all),2);
+});
+test('pants without a thigh number',()=>{
+ const{thigh,...g}=jeans;assert.equal(pants(g).verdict,'order');
+ const r=pants({...g,hip:106},{cut:'slim'});assert.equal(r.verdict,'risky');assert.deepEqual(r.ask,['thigh']);
+});
+test('pants use the waist where they are worn, tops use the belly',()=>{
+ const b={...body,waist:104,belt:88};
+ assert.equal(zone(pants(jeans,{body:b}),'waist').status,'pass');assert.equal(zone(pants(jeans,{body:{...b,belt:null}}),'waist').status,'fail');
+ assert.equal(zone(run(tee,{body:b}),'belly').ease,10);
+});
+test('the target itself can always be ordered',()=>{
+ for(const cut of FIT.CUTS)for(const waist of[76,88,100]){
+  const o={cut,body:{...body,waist}},t=run(tee,o),p=pants(jeans,o),v=r=>Object.fromEntries(r.zones.filter(z=>z.target).map(z=>[z.k,z.target]));
+  const{belly,...top}=v(t);assert.equal(run(top,o).verdict,'order',cut+waist);assert.equal(pants(v(p),o).verdict,'order',cut+waist);
+ }
 });
 test('stretch lowers the minimum',()=>{
  const g={...jeans,hip:100};
@@ -74,16 +102,16 @@ test('sweep: possibly smaller than the body is never an order',()=>{
  let seed=7,orders=0;const rnd=(a,b)=>{seed=(seed*1103515245+12345)%2147483648;return a+(b-a)*seed/2147483648},pick=a=>a[Math.floor(rnd(0,a.length))];
  const N=100000,near=(v,a,z)=>v+rnd(a,z);
  for(let i=0;i<N;i++){
-  const b={height:rnd(155,200),chest:rnd(80,130),shoulder:rnd(38,54),arm:rnd(54,68),waist:rnd(65,125),hip:rnd(82,130),thigh:rnd(45,75),inseam:rnd(70,90),layered:rnd(0,1)<.3};
+  const b={height:rnd(155,200),chest:rnd(80,130),shoulder:rnd(38,54),arm:rnd(54,68),waist:rnd(65,125),belt:rnd(0,1)<.5?rnd(65,125):null,hip:rnd(82,130),thigh:rnd(45,75),inseam:rnd(70,90),layered:rnd(0,1)<.3};
   const cat=pick(['top','hoodie','outer','bottom','shorts']),L=FIT.landmarks(b);
   const mk=()=>FIT.isTop(cat)?{chest:near(Math.max(b.chest,b.waist),-6,30),shoulder:near(b.shoulder,-4,8),length:near(L.hps-L.crotch,-6,9),sleeve:near(b.arm,-5,6)}
-   :{waist:near(b.waist,-4,7),hip:near(b.hip,-4,20),thigh:near(b.thigh,-4,16),pantlen:near(L.waistW,-8,3)};
-  const garment=mk(),rate={};for(const k of Object.keys(garment))if(rnd(0,1)<.5)rate[k]=pick(['good','loose']);
+   :{waist:near(b.belt||b.waist,-4,8),hip:near(b.hip,-4,20),thigh:near(b.thigh,-4,16),pantlen:near(L.waistW,-8,3)};
+  const garment=mk(),rate={};if(rnd(0,1)<.3)delete garment.thigh;for(const k of Object.keys(garment))if(rnd(0,1)<.5)rate[k]=pick(['good','loose']);
   const r=FIT.evaluate({cat,cut:pick(FIT.CUTS),stretch:'none',body:b,garment,owned:rnd(0,1)<.4?[{id:'o',name:'o',cat,v:mk(),rate}]:[]});
   if(r.verdict!=='order')continue;
   orders++;
-  const pairs=FIT.isTop(cat)?[['chest','chest'],['chest','waist']]:[['waist','waist'],['hip','hip'],['thigh','thigh']];
-  for(const[gk,bk]of pairs)assert.ok(garment[gk]-2>=b[bk]+1,`${cat} ${gk} ${garment[gk]} vs ${b[bk]}`);
+  const pairs=FIT.isTop(cat)?[['chest','chest'],['chest','waist']]:[['waist',b.belt?'belt':'waist'],['hip','hip'],...(garment.thigh?[['thigh','thigh']]:[])];
+  for(const[gk,bk]of pairs)assert.ok(garment[gk]-3>=b[bk]+1,`${cat} ${gk} ${garment[gk]} vs ${b[bk]}`);
  }
  assert.ok(orders>500,`only ${orders} orders`);
  console.log('orders in sweep:',orders,'of',N);

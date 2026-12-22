@@ -97,14 +97,31 @@ function fromLines(lines,cat){
  return rows.length?{rows,labels}:null;
 }
 
+const FLATW=/宽|1\/2|平铺|flat|width|p2p|pit to pit/i;
 function labelFlat(k,label,med){
- if(/宽|1\/2|平铺|flat|width|p2p|pit to pit/i.test(label))return inRange(k,med*2)?true:null;
+ if(FLATW.test(label))return inRange(k,med*2)?true:null;
  return/围/.test(label)&&inRange(k,med)?false:null;
 }
 function flatGuess(k,med){
  const half=inRange(k,med*2),full=inRange(k,med);
  return half===full?null:half;
 }
+// The only reading that is possible for a real garment in every size: true flat, false around, null when both or neither.
+function reading(chart,k){
+ const v=colMids(chart.rows,k),hips=k==='waist'&&chart.flat.hip!=null?chart.rows.map(r=>[mid(r.v.waist),mid(r.v.hip)*(chart.flat.hip?2:1)]).filter(([w,h])=>w>0&&h>0):[];
+ // A waist is never far wider than the hips of the same pants, nor half as wide.
+ const can=f=>v.length>0&&v.every(x=>inRange(k,x*f))&&hips.every(([w,h])=>w*f<1.25*h&&w*f>.55*h),flat=can(2),full=can(1);
+ return flat===full?null:flat;
+}
+function settle(chart){
+ chart.auto=chart.auto||{};chart.flat=chart.flat||{};
+ for(const k of[...chart.cols].sort((a,b)=>(b==='hip')-(a==='hip'))){
+  if(!KEYS[k]||!KEYS[k].c||(chart.odd||{})[k]||(chart.flat[k]!=null&&!chart.auto[k]))continue;
+  chart.flat[k]=reading(chart,k);if(chart.flat[k]!=null)chart.auto[k]=true;else delete chart.auto[k];
+ }
+ return chart;
+}
+const elastic=txt=>/松紧|橡筋|elastic(?:ated)?[\s-]*(?:waist|band)|drawstring/i.test(txt);
 function toInches(txt,rows,cat){
  const inch=/inch|英寸|\d\s*["“”″]|\d\s*in\b|\(in\)/i.test(txt),cm=/cm|厘米|公分/i.test(txt);
  if(inch!==cm)return{inch,inferred:false};
@@ -113,10 +130,14 @@ function toInches(txt,rows,cat){
 }
 
 function build(rows,labels,inch,warnings){
+ rows=rows.filter((r,i)=>!rows.slice(0,i).some(q=>q.s===r.s&&JSON.stringify(q.v)===JSON.stringify(r.v)));
  if(inch)for(const r of rows)for(const k in r.v)r.v[k]=mapVal(r.v[k],x=>r1(x*2.54));
- const cols=Object.keys(KEYS).filter(k=>rows.some(r=>r.v[k]!=null)),flat={};
- for(const k of cols)if(KEYS[k].c)flat[k]=labelFlat(k,String(labels[k]||''),median(colMids(rows,k)));
- return{cols,rows,flat,unit:inch?'in':'cm',warnings};
+ const cols=Object.keys(KEYS).filter(k=>rows.some(r=>r.v[k]!=null)),flat={},odd={};
+ for(const k of cols)if(KEYS[k].c){
+  const t=String(labels[k]||''),med=median(colMids(rows,k));flat[k]=labelFlat(k,t,med);
+  if(flat[k]==null&&FLATW.test(t)&&flatGuess(k,med)===false)odd[k]=true;
+ }
+ return settle({cols,rows,flat,odd,unit:inch?'in':'cm',warnings});
 }
 function parse(txt,cat){
  const lines=clean(txt),grid=cells(lines),warn=[];
@@ -135,9 +156,8 @@ function typeOf(txt,cat){
  const n=re=>new Set((txt.match(re)||[]).map(x=>x.toLowerCase())).size,top=n(TOPW),bottom=n(BOTW);
  if(top===bottom)return cat;
  if(top>bottom)return isTop(cat)?cat:'top';
- if(!isTop(cat))return cat;
- const c=parse(txt,'bottom'),len=c?colMids(c.rows,'pantlen'):[];
- return c&&c.unit==='cm'&&len.length&&median(len)<65?'shorts':'bottom';
+ const c=parse(txt,'bottom'),len=c&&c.unit==='cm'?median(colMids(c.rows,'pantlen')):0;
+ return len>0&&len<65?'shorts':len>=80||isTop(cat)?'bottom':cat;
 }
 
 function full(chart,row){
@@ -154,6 +174,8 @@ const unclear=chart=>chart.cols.filter(k=>KEYS[k]&&KEYS[k].c&&chart.flat[k]==nul
 
 function warnings(chart){
  const out=[];let down=0,up=0;
+ const twice=chart.rows.filter((r,i)=>r.s&&r.s!=='?'&&chart.rows.some((q,j)=>j<i&&q.s===r.s&&chart.cols.some(k=>r.v[k]!=null&&q.v[k]!=null&&mid(r.v[k])!==mid(q.v[k]))));
+ for(const s of new Set(twice.map(r=>r.s)))out.push(`Size ${s} is listed twice with different numbers. Remove the wrong row.`);
  for(const row of chart.rows){const f=full(chart,row);for(const k in f)if(!inRange(k,mid(f[k])))out.push(`${KEYS[k].l} ${r1(mid(f[k]))} cm in size ${row.s} looks wrong.`)}
  for(const k of chart.cols){
   if(!KEYS[k])continue;
@@ -166,6 +188,6 @@ function warnings(chart){
  return out;
 }
 
-const CHART={typeOf,KEYS,TOPK,BOTK,keysFor,keyOf,num,mid,parse,build,full,unclear,flatGuess,warnings};
+const CHART={typeOf,settle,elastic,KEYS,TOPK,BOTK,keysFor,keyOf,num,mid,parse,build,full,unclear,flatGuess,warnings};
 if(typeof module!=='undefined')module.exports=CHART;else window.CHART=CHART;
 })();

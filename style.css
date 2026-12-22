@@ -80,10 +80,15 @@ table.chart th,table.chart td{padding:1px}
 table.chart th{vertical-align:top}
 table.chart input{height:32px;padding:0 6px;text-align:center;font-size:14px;border-radius:5px;min-width:46px}
 table.chart td:first-child input{font-weight:600;min-width:42px}
-table.chart select{height:28px;padding:0 2px;font-size:12px;background:none;color:var(--mute);appearance:none;text-align:center;text-align-last:center;cursor:pointer;min-width:46px;text-overflow:ellipsis}
+table.chart select{height:28px;padding:0;font-size:12px;background:none;color:var(--mute);appearance:none;text-align:center;text-align-last:center;cursor:pointer;min-width:46px;text-overflow:ellipsis}
 table.chart select:hover{color:var(--ink);background:var(--field)}
 table.chart select.need{color:var(--snug)}
 table.chart tr.sel input{background:#383838}
+#target th,#target td{height:32px;padding:0 0 4px;text-align:center;vertical-align:middle;font-size:14px;font-weight:600}
+#target th{font-size:12px;font-weight:500;color:var(--mute)}
+table.chart [data-m=small]{color:var(--tight)}table.chart [data-m=off]{color:var(--snug)}table.chart [data-m=big]{color:var(--loose)}
+.fields small{display:block;margin-top:4px}.fields small:empty{display:none}
+.art{background:var(--field);border-radius:10px;padding:12px 14px}.art svg{display:block;width:100%;height:210px}.art p{margin-top:8px;min-height:40px;text-align:center}
 .photo{display:flex;gap:12px;align-items:center;width:100%;height:auto;min-height:64px;padding:8px;background:none;border:1px dashed #555;border-radius:10px;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.4}
 .photo img{width:52px;height:52px;border-radius:6px;object-fit:cover}
 .photo span{padding:0 6px}.photo small{display:block;font-weight:400}

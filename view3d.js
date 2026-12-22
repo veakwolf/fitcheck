@@ -57,9 +57,9 @@ function topPieces(m,g,zone,cat){
   poke:(y,arm)=>!arm&&y>=hem&&y<=armpit+7&&failing(at(y))&&circ(y)<B.circOf(m.torso(y)),
   hidden:(x,y,z,arm)=>arm>.5?(Math.abs(x)-S[0])*u[0]+(y-S[1])*u[1]+(z-S[2])*u[2]<end-1.5:y>hem+1&&y<L.hps-3&&!(y<=armpit+7&&failing(at(Math.min(y,armpit))))};
 }
-function bottomPieces(m,g,zone,cat){
+function bottomPieces(m,g,zone,cat,b){
  if(!g.waist||!g.hip)return null;
- const{L,Y}=m,waistZ=zone('waist'),hipZ=zone('hip'),thighZ=zone('thigh'),thigh=g.thigh||g.hip*.6,opening=g.opening||thigh*.68;
+ const{Y}=m,L={...m.L,waistW:m.L.waistW-FITLIB.beltDrop(b,m.H)},waistZ=zone('waist'),hipZ=zone('hip'),thighZ=zone('thigh'),thigh=g.thigh||g.hip*.6,opening=g.opening||thigh*.68;
  const length=g.pantlen||(g.inseam?g.inseam+L.waistW-L.crotch:cat==='shorts'?L.waistW-L.knee:L.waistW-3),hem=Math.max(4,L.waistW-length);
  const circ=y=>B.along([[Y.hip,g.hip],[L.waistW,g.waist]],y),legCirc=y=>B.along([[hem,opening],[Math.max(hem+1,Y.thigh),thigh]],y),at=y=>y>(Y.hip+L.waistW)/2?waistZ:hipZ,round=y=>B.circOf(m.torso(y)),legRound=y=>B.circOf(m.leg(y,1));
  const legZ=y=>y>L.knee?thighZ:null;
@@ -79,6 +79,7 @@ function bar(a,b,r=.55){
 function tape(m,k){
  const{L,Y,H}=m,S=m.shoulder,u=m.armDir,ring=(y,o)=>B.tube([y-.7,y+.7],h=>B.resize(o(h),B.circOf(o(h))+3),()=>'#ffffff');
  if(k==='chest'||k==='waist'||k==='hip')return ring(Y[k],m.torso);
+ if(k==='belt')return ring(L.waistW-.03*H,m.torso);
  if(k==='thigh')return ring(Y.thigh,y=>m.leg(y,1));
  if(k==='height')return bar([-H*.3,0,0],[-H*.3,H,0]);
  if(k==='inseam')return bar([0,0,0],[0,L.crotch,0]);
@@ -89,7 +90,7 @@ function tape(m,k){
 // fig: {cat, body, sex, shape, garment (cm, all around), zones, ghost, tape}
 function build(fig){
  const m=B.person(fig.body,fig.shape,fig.sex),zone=k=>(fig.zones||[]).find(z=>z.k===k),top=FITLIB.isTop(fig.cat),make=top?topPieces:bottomPieces;
- const g=fig.garment&&make(m,fig.garment,zone,fig.cat),ghost=fig.ghost&&make(m,fig.ghost,()=>null,fig.cat),arm=B.arm(),pos=Array.from(m.pos),col=[];
+ const g=fig.garment&&make(m,fig.garment,zone,fig.cat,fig.body),ghost=fig.ghost&&make(m,fig.ghost,()=>null,fig.cat,fig.body),arm=B.arm(),pos=Array.from(m.pos),col=[];
  const shorts=(!g||top&&g.hem>m.L.crotch-8)&&{top:Math.min(m.L.waistW-7,g?g.hem+1.5:Infinity),hem:m.L.crotch-(fig.sex==='woman'?3:12)};
  for(let i=0;i<arm.length;i++){
   const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],inShorts=shorts&&arm[i]<.5&&y<shorts.top-1&&y>shorts.hem+1,poke=g&&g.poke(y,arm[i]>.5);
