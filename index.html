@@ -628,8 +628,8 @@ function refresh(){
 }
 // Hoodies and jackets can have their own body numbers. Say so whenever a verdict uses them.
 function drawOuterNote(row){
- const o=B.outer||{},own=['chest','shoulder','arm'].filter(k=>o[k]>0&&o[k]!==(B.tee||{})[k]),show=!!row&&grpOf(I.cat)==='outer'&&own.length>0;$('#outerNote').hidden=!show;if(!show)return;
- $('#outerNote').innerHTML=(own.some(outerOdd)?'This verdict may be wrong. It uses':'Uses')+' separate body numbers for hoodies and jackets: '+own.map(k=>BODY_L[k]+' '+o[k]+((B.tee||{})[k]>0?' instead of '+B.tee[k]:'')).join(', ')+'. <a href="#body">Change them</a> or <button type="button" class="ghost" data-act="outerClear">Use my normal numbers</button>';
+ const o=B.outer||{},own=['chest','shoulder','arm'].filter(k=>o[k]>0&&o[k]!==(B.tee||{})[k]),show=grpOf(I.cat)==='outer'&&own.length>0;$('#outerNote').hidden=!show;if(!show)return;
+ $('#outerNote').innerHTML=(own.some(outerOdd)?(row?'This verdict may be wrong.':'This body looks wrong.')+' It uses':'Uses')+' separate body numbers for hoodies and jackets: '+own.map(k=>BODY_L[k]+' '+o[k]+((B.tee||{})[k]>0?' instead of '+B.tee[k]:'')).join(', ')+'. <a href="#body">Change them</a> or <button type="button" class="ghost" data-act="outerClear">Use my normal numbers</button>';
 }
 function startSteps(lost){
  if(cfg.skipStart||(!lost.length&&Object.keys(S.garments).length))return'';
