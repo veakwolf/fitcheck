@@ -9,8 +9,7 @@
 <meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-512.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
@@ -30,7 +29,7 @@
 <section id="check">
 <div class="col input">
 <div class="head"><h2>Size chart</h2><button type="button" class="ghost" id="newItem">Check another</button></div>
-<div class="drop" id="zChart"><h3>Paste the shop's size chart</h3><p>Copy its text or screenshot it <span class="keys">(<kbd>Win</kbd> <kbd>Shift</kbd> <kbd>S</kbd>)</span>, then press <span class="keys"><kbd>Ctrl</kbd> <kbd>V</kbd></span></p>
+<div class="drop" id="zChart"><h3>Paste the shop's size chart</h3><p>Copy its text or screenshot it<span class="keys"> (<kbd>Win</kbd> <kbd>Shift</kbd> <kbd>S</kbd>)</span>, then <span class="keys">press <kbd>Ctrl</kbd> <kbd>V</kbd></span><span class="tap">tap Paste or Picture</span></p>
 <div class="acts"><button type="button" class="pri" id="pasteBtn">Paste</button><button type="button" id="pickChart">Picture</button><button type="button" class="ghost" id="typeChart">Type it in</button></div></div>
 <p class="msg" id="readMsg" role="status"></p>
 <details id="chartPicBox" hidden><summary>Chart picture</summary><a id="chartPicA" target="_blank" rel="noopener" title="Open full size"><img id="chartPic" alt="Size chart picture"></a></details>
@@ -260,7 +259,6 @@ const{KEYS,keysFor,mid}=CHART,{isTop,CUTS}=FIT;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r1=n=>Math.round(n*10)/10;
-const sg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(r1(n));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
@@ -604,14 +602,14 @@ const mids=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mid(x)]));
 const viewers={};
 const viewer=async id=>{await Promise.all([lib(['three.min.js']),VIEW3D.load('lib/body.bin')]);return viewers[id]=viewers[id]||VIEW3D.viewer($(id))};
 async function draw3d(){
- const view=await viewer('#canvas3d');if(tab!=='body3d'||cur()!=='check')return;
+ const view=await show3d('#canvas3d');if(!view||tab!=='body3d'||cur()!=='check')return;
  const{all}=judge(I),rows=I.chart.rows,body=bodyFor(I.cat),many=$('#allSizes').checked&&rows.length>1;
  const from=many?Math.max(0,Math.min(sel-1,rows.length-3)):sel,show=rows.length?rows.map((_,i)=>i).slice(from,from+(many?3:1)):[];
  const own=all[sel]&&S.garments[all[sel].comparedId];$('#manyWrap').hidden=rows.length<2;$('#ghostWrap').hidden=!own;$('#ghostName').textContent=own?'Overlay '+own.name:'';
  const fig=i=>({cat:I.cat,body,sex:B.sex,shape:B.shape,garment:mids(CHART.full(I.chart,rows[i])),zones:all[i].zones,ghost:own&&$('#ghost').checked?own.v:null});
  view.show(show.length?show.map(fig):[{cat:I.cat,body,sex:B.sex,shape:B.shape}]);
  const width=isTop(I.cat)?'chest':'hip',bare=rows.length&&!CHART.full(I.chart,rows[sel])[width];
- $('#figs').textContent=many?'Left to right: '+show.map(i=>rows[i].s+' ('+VERDICT[all[i].verdict].toLowerCase()+')').join(', '):!bare?'':CHART.unclear(I.chart).length?'The garment appears once you answer the question on the right.':'No garment shown: the chart has no '+width+' width.';
+ $('#figs').textContent=many?'Left to right: '+show.map(i=>rows[i].s+' ('+VERDICT[all[i].verdict].toLowerCase()+')').join(', '):!bare?'':CHART.unclear(I.chart).length?'The garment appears once you answer the open question.':'No garment shown: the chart has no '+width+' width.';
 }
 function fillItem(){
  $('#iName').value=I.name||'';$('#iUrl').value=I.url||'';setSeg('cat',I.cat);setSeg('cut',I.cut);setSeg('stretch',I.stretch);$('#iElastic').checked=!!I.elastic;$('#elWrap').hidden=isTop(I.cat);
@@ -812,7 +810,7 @@ function fillBody(){
 }
 let tapeAt=null,bodyT=null;
 async function drawBody(){
- const view=await viewer('#canvasB');if(cur()!=='body')return;
+ const view=await show3d('#canvasB');if(!view||cur()!=='body')return;
  view.show([{cat:'top',body:bodyFor(tapeAt&&tapeAt[0]==='outer'?'outer':'top'),sex:B.sex,shape:B.shape,tape:tapeAt&&tapeAt[1]}]);
  const lost=missingBody(true),f=tapeAt&&GROUPS[tapeAt[0]].f.find(x=>x[0]===tapeAt[1]);
  $('#tapeText').textContent=f?f[1]+': '+f[3]:lost.length===9?'An average body until you add your numbers.':lost.length?'Estimated until you add: '+lost.map(k=>BODY_L[k]).join(', ')+'.':'This is you, from your measurements.';
@@ -823,6 +821,9 @@ function saveBody(){S.profile=B;put('profile',B)}
 /* ---------- scan (loaded only when used) ---------- */
 const libs={};
 const loadLib=f=>libs[f]=libs[f]||new Promise((ok,no)=>{const e=document.createElement('script');e.src='lib/'+f;e.onload=ok;e.onerror=()=>no(new Error('Could not load '+f));document.head.appendChild(e)});
+// The 3D files are over 1 MB, so they load only once their canvas is on screen.
+const onScreen=id=>new Promise(ok=>{const o=new IntersectionObserver(l=>{if(l.some(x=>x.isIntersecting)){o.disconnect();ok()}},{rootMargin:'200px'});o.observe($(id))});
+const show3d=id=>onScreen(id).then(()=>viewer(id)).catch(()=>{$(id==='#canvasB'?'#tapeText':'#figs').textContent='The 3D body could not load. Check your connection and reload the page.'});
 const lib=files=>files.reduce((p,f)=>p.then(()=>loadLib(f)),Promise.resolve());
 const{hull,centre}=VIEW3D;
 function circAt(sl,y,pick){const cl=sl(y);if(!cl.length)return null;const c=pick(cl);return c&&c.length>8?hull(c):null}

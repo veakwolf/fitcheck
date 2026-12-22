@@ -1,3 +1,5 @@
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(inter-ext.woff2) format("woff2");unicode-range:U+0100-02FF}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(inter.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-22FF}
 :root{color-scheme:dark;
 --bg:#141414;--panel:#1b1b1b;--field:#242424;--line:#303030;--ink:#f2f2f2;--mute:#a8a8a8;
 --tight:#ff6b6b;--snug:#f0a53a;--good:#45c99a;--loose:#86a0ff;--fits:#c9ccd1;--none:#8d9299;--skin:#c3a893;
@@ -11,7 +13,7 @@ h1{font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.02em}
 h2{font-size:15px;font-weight:600}
 h3{font-size:14px;font-weight:600}
 a{color:inherit}
-small,.msg,.hint{font-size:13px;color:var(--mute)}
+small,.msg{font-size:13px;color:var(--mute)}
 .msg:empty{display:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
@@ -70,7 +72,7 @@ section{display:none}section.on{display:block}
 .group>*+*{margin-top:12px}
 .drop{border:1px dashed #555;border-radius:10px;padding:18px 16px;text-align:center}
 .drop p{color:var(--mute);font-size:14px;margin:4px 0 14px}
-.drop .acts{justify-content:center;gap:6px}.drop .acts button{padding:0 11px}.keys{white-space:nowrap}
+.drop .acts{justify-content:center;gap:6px}.drop .acts button{padding:0 11px}.keys{white-space:nowrap}.tap{display:none}
 .over{border-color:var(--ink)!important;background:var(--field)}
 .drop.has{border:0;padding:0;text-align:left}.drop.has>h3,.drop.has>p{display:none}.drop.has .acts{justify-content:flex-start}.drop.has .pri{background:var(--field);color:var(--ink)}
 #chartPicBox img{width:100%;max-height:260px;object-fit:contain;background:#fff;border-radius:8px;display:block}
@@ -197,4 +199,40 @@ dialog::backdrop{background:#000a}
 .stage{grid-area:1/2/3/3;position:sticky;top:var(--bar);height:calc(100vh - var(--bar))}
 #body .stage{grid-area:auto}
 #body.on{grid-template-columns:minmax(0,480px) minmax(0,1fr)}}
+
+/* phones: one column, the answer first, then the 3D body, then the inputs */
+@media(max-width:799px){
+.keys,.logo{display:none}.tap{display:inline}
+header{padding:0 6px 0 4px;gap:0}
+nav a{padding:0 9px;gap:5px;white-space:nowrap}
+.gear{margin-left:auto;width:44px;padding:0;font-size:0;gap:0;flex:none}
+#sync{font-size:12px}#sync:not(:empty){position:fixed;left:16px;right:16px;bottom:12px;z-index:6;text-align:center;pointer-events:none}
+button,.btn,input,select,textarea{min-height:44px}
+input,select,textarea{font-size:16px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}input[type=range]{padding:0}
+.seg button{min-height:40px;flex:1 1 auto}
+.x{min-width:40px}.check1{min-height:44px}
+.note .ghost,.mrow .note button{min-height:36px}
+details>summary{min-height:44px}
+#check.on,#body.on{display:flex;flex-direction:column;height:auto;min-height:0}
+.col,.answer .body{padding:20px 16px;overflow:visible}
+.answer .foot{padding:0 16px 20px;border-top:0}
+#check .answer{order:1}#check .stage{order:2}#check .input{order:3;border-top:0}
+#check:not(:has(#sizes button)) .input{order:0}
+.stage,#body .stage{position:relative;top:0;height:min(76vh,620px);overflow:visible;flex:none}
+.view canvas{touch-action:pan-y}
+#body .stage{order:-1;position:sticky;top:var(--bar);height:36vh;z-index:3;border-bottom:1px solid var(--line)}#body .tools,#body .legend{display:none}#body .cap{font-size:13px;padding:0 12px 8px}
+.tools{padding:12px 16px;gap:8px 12px}
+.legend{gap:4px 12px}
+table.chart input{height:40px;font-size:16px;padding:0 2px;min-width:52px}table.chart select{height:36px;min-width:52px}
+.photo{min-height:72px}.unit em{top:12px}
+.mrow.wide{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 0}
+.page{padding:22px 16px 72px}
+.bar h1{flex:1 0 auto}.bar .seg,.bar input{width:100%}
+#sFilter{overflow-x:auto;scrollbar-width:none}#sFilter button{padding:0 10px;flex:1 0 auto}
+.grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.items .pic{aspect-ratio:16/9}
+.item .acts .btn,.item .acts button{min-height:44px}
+dialog{width:100%;height:100dvh;max-height:100dvh;padding:18px 16px}
+#toast{width:max-content;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
