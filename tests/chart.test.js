@@ -63,3 +63,12 @@ test('an unclear chest blocks the verdict',()=>{
  const r=FIT.evaluate({cat:'top',cut:'regular',body:{height:175,chest:100,shoulder:45,waist:88},garment:C.full(c,c.rows[0])});
  assert.equal(r.verdict,'unknown');assert.equal(r.missing[0].k,'chest');
 });
+
+test('the chart words decide between tops and pants',()=>{
+ const jeans='尺码 腰围 臀围 大腿围 裤长\nM 78 100 60 102',tee='尺码 衣长 胸围 肩宽\nM 70 112 48';
+ assert.equal(C.typeOf(jeans,'top'),'bottom');assert.equal(C.typeOf(tee,'bottom'),'top');
+ assert.equal(C.typeOf(tee,'hoodie'),'hoodie');assert.equal(C.typeOf(jeans,'shorts'),'shorts');
+ assert.equal(C.typeOf('尺码 腰围 臀围 裤长\nM 78 100 54','top'),'shorts');
+ assert.equal(C.typeOf('size waist hip inseam\nM 32 40 30 inch','top'),'bottom');
+ assert.equal(C.typeOf('卫衣 '+tee,'top'),'hoodie');assert.equal(C.typeOf('M 70 112','outer'),'outer');
+});

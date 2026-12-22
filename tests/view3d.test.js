@@ -44,3 +44,9 @@ test('meshes contain only real numbers',()=>{
   for(const x of[...d.body,...d.garment]){assert.ok(x.pos.length>100);assert.ok(x.pos.every(Number.isFinite),cat);assert.ok(x.idx.every(i=>i<x.pos.length/3))}
  }
 });
+test('the tape line sits where the body is measured',()=>{
+ const b=bodies[0],at=k=>V.build({cat:'top',body:b,tape:k}).tape,ys=t=>t.pos.filter((_,i)=>i%3===1),span=t=>Math.max(...ys(t))-Math.min(...ys(t)),m=B.person(b);
+ for(const k of['chest','waist','hip','thigh'])near((Math.max(...ys(at(k)))+Math.min(...ys(at(k))))/2,m.Y[k],k+' tape height');
+ near(span(at('height')),b.height,'height tape');near(span(at('inseam')),b.inseam,'inseam tape',3);
+ assert.equal(at('weight'),null);assert.equal(at(null),null);
+});

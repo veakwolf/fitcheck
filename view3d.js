@@ -1,7 +1,7 @@
 (function(){
 const FITLIB=typeof module!=='undefined'?require('./fit.js'):window.FIT;
 const B=typeof module!=='undefined'?require('./body.js'):window.BODY;
-const COLOUR={fail:'#e5484d',risky:'#e08a00',big:'#3e63dd',fine:'#c9ccd1',unmeasured:'#6f7378',skin:'#c3a893',under:'#2b2e33',poke:'#ff2d36'};
+const COLOUR={fail:'#e5484d',risky:'#e08a00',big:'#3e63dd',fine:'#c9ccd1',unmeasured:'#858a91',skin:'#c3a893',under:'#2b2e33',poke:'#ff2d36'};
 
 /* ---------- measuring meshes ---------- */
 function hull(p){
@@ -68,7 +68,25 @@ function bottomPieces(m,g,zone,cat){
   poke:(y,arm)=>!arm&&y<=L.waistW&&y>=hem&&(y>=L.crotch?failing(at(y))&&circ(y)<round(y):y>L.knee&&failing(thighZ)&&legCirc(y)<legRound(y)),
   hidden:(x,y,z,arm)=>arm<.5&&y<L.waistW-1&&y>hem+1&&!failing(y>=L.crotch-2?at(Math.max(y,L.crotch)):legZ(y))};
 }
-// fig: {cat, body, sex, shape, garment (cm, all around), zones, ghost}
+// A straight tape from a to b.
+function bar(a,b,r=.55){
+ const d=b.map((x,i)=>x-a[i]),l=Math.hypot(...d),u=d.map(x=>x/l),s=Math.abs(u[1])>.9?[1,0,0]:[0,1,0],cross=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];
+ const n=cross(u,s),k=Math.hypot(...n),v=n.map(x=>x/k*r),w=cross(u,v),pos=[];
+ for(const e of[a,b])for(const[i,j]of[[1,1],[1,-1],[-1,-1],[-1,1]])pos.push(...e.map((x,q)=>x+v[q]*i+w[q]*j));
+ return{pos,idx:[0,1,2,0,2,3,4,6,5,4,7,6,...[0,1,2,3].flatMap(i=>{const j=(i+1)%4;return[i,i+4,j,j,i+4,j+4]})],col:Array(8).fill('#ffffff'),over:true};
+}
+// Where the tape goes for one body measurement.
+function tape(m,k){
+ const{L,Y,H}=m,S=m.shoulder,u=m.armDir,ring=(y,o)=>B.tube([y-.7,y+.7],h=>B.resize(o(h),B.circOf(o(h))+3),()=>'#ffffff');
+ if(k==='chest'||k==='waist'||k==='hip')return ring(Y[k],m.torso);
+ if(k==='thigh')return ring(Y.thigh,y=>m.leg(y,1));
+ if(k==='height')return bar([-H*.3,0,0],[-H*.3,H,0]);
+ if(k==='inseam')return bar([0,0,0],[0,L.crotch,0]);
+ if(k==='shoulder')return bar([-S[0],S[1]+2,S[2]],[S[0],S[1]+2,S[2]]);
+ if(k==='arm')return bar(S,S.map((x,i)=>x+u[i]*m.armLen));
+ return null;
+}
+// fig: {cat, body, sex, shape, garment (cm, all around), zones, ghost, tape}
 function build(fig){
  const m=B.person(fig.body,fig.shape,fig.sex),zone=k=>(fig.zones||[]).find(z=>z.k===k),top=FITLIB.isTop(fig.cat),make=top?topPieces:bottomPieces;
  const g=fig.garment&&make(m,fig.garment,zone,fig.cat),ghost=fig.ghost&&make(m,fig.ghost,()=>null,fig.cat),arm=B.arm(),pos=Array.from(m.pos),col=[];
@@ -81,7 +99,7 @@ function build(fig){
  const wear=[];
  if(shorts)wear.push(B.trousers(m,{...shorts,torsoCirc:y=>B.circOf(m.torso(y))+1.2,legCirc:y=>B.circOf(m.leg(y,1))+1.2,colour:()=>COLOUR.under}));
  if(fig.sex==='woman'&&(!g||!top))wear.push(B.tube(levels(m.Y.chest-7,m.Y.chest+4,[m.Y.chest]),y=>B.resize(m.torso(y),B.circOf(m.torso(y))+1.2),()=>COLOUR.under));
- return{model:m,body:[{pos,idx:B.index(),col},...wear],garment:g?g.meshes:[],ghost:ghost?ghost.meshes:[]};
+ return{model:m,body:[{pos,idx:B.index(),col},...wear],garment:g?g.meshes:[],ghost:ghost?ghost.meshes:[],tape:fig.tape?tape(m,fig.tape):null};
 }
 
 /* ---------- viewer ---------- */
@@ -102,8 +120,8 @@ function viewer(canvas){
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   gl.setSize(w,h,false);cam.aspect=w/h;
-  const tall=H*1.52,wide=count*95,fov=Math.tan(cam.fov*Math.PI/360),dist=Math.max(tall/2/fov,wide/2/fov/cam.aspect)/zoom;
-  cam.position.set(0,H*.57+dist*.06,dist);cam.lookAt(0,H*.57,0);cam.updateProjectionMatrix();
+  const tall=H*1.14,wide=count*95,fov=Math.tan(cam.fov*Math.PI/360),dist=Math.max(tall/2/fov,wide/2/fov/cam.aspect)/zoom;
+  cam.position.set(0,H*.5+dist*.06,dist);cam.lookAt(0,H*.5,0);cam.updateProjectionMatrix();
   root.children.forEach(g=>{g.rotation.y=angle});gl.render(scene,cam);
  }
  function show(figs){
@@ -113,6 +131,7 @@ function viewer(canvas){
    d.body.forEach(x=>g.add(mesh(x)));
    d.garment.forEach(x=>g.add(mesh(x)));
    d.ghost.forEach(x=>g.add(mesh(x,{vertexColors:false,color:0xffffff,wireframe:true,transparent:true,opacity:.16})));
+   if(d.tape){const t=mesh(d.tape,{emissive:0xffffff,depthTest:!d.tape.over});t.renderOrder=1;g.add(t)}
    g.position.x=(i-(figs.length-1)/2)*95;root.add(g);
   });
   draw();

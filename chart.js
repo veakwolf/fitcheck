@@ -127,6 +127,19 @@ function parse(txt,cat){
  return build(rows,labels,u.inch,warn);
 }
 
+const TOPW=/衣长|胸围|胸宽|肩宽|袖长|chest|bust|shoulder|sleeve|pit to pit|p2p/gi,BOTW=/裤长|裤口|裤脚|臀围|臀宽|坐围|大腿|腿围|脚口|前裆|前浪|横[档裆]|内裆?长|outseam|inseam|thigh|\bhips?\b|\brise\b/gi;
+// Which type of clothing a chart describes. Keeps the current type unless the words say otherwise.
+function typeOf(txt,cat){
+ const named=[['shorts',/短裤|\bshorts\b/i],['hoodie',/卫衣|连帽|\bhoodie|\bsweatshirt/i],['outer',/外套|夹克|羽绒服|\bjacket|\bcoat\b/i]].find(([,re])=>re.test(txt));
+ if(named)return named[0];
+ const n=re=>new Set((txt.match(re)||[]).map(x=>x.toLowerCase())).size,top=n(TOPW),bottom=n(BOTW);
+ if(top===bottom)return cat;
+ if(top>bottom)return isTop(cat)?cat:'top';
+ if(!isTop(cat))return cat;
+ const c=parse(txt,'bottom'),len=c?colMids(c.rows,'pantlen'):[];
+ return c&&c.unit==='cm'&&len.length&&median(len)<65?'shorts':'bottom';
+}
+
 function full(chart,row){
  const o={};
  for(const k of chart.cols){
@@ -153,6 +166,6 @@ function warnings(chart){
  return out;
 }
 
-const CHART={KEYS,TOPK,BOTK,keysFor,keyOf,num,mid,parse,build,full,unclear,flatGuess,warnings};
+const CHART={typeOf,KEYS,TOPK,BOTK,keysFor,keyOf,num,mid,parse,build,full,unclear,flatGuess,warnings};
 if(typeof module!=='undefined')module.exports=CHART;else window.CHART=CHART;
 })();
