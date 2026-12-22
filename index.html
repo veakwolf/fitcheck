@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fit check</title>
-<meta name="claude:search" content="A clothing size checker for online shopping. Enter body measurements for tops, hoodies and pants, paste a shop's size chart, and see which size fits, with a flat garment drawing and an AI photo of a model with your measurements wearing it.">
+<meta name="claude:search" content="A clothing size checker for online shopping. Enter body measurements for tops, hoodies and pants, paste a shop's size chart, and get a clear verdict per size: order, risky, don't order or can't tell.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#0e0e0e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0e0e0e);--panel:light-dark(#f5f5f3,#171717);--panel2:light-dark(#ececea,#1f1f1f);--ink:light-dark(#111111,#f1f1f1);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e4e4e1,#2a2a2a);
+:root{color-scheme:dark;
+--bg:#0e0e0e;--panel:#171717;--panel2:#1f1f1f;--ink:#f1f1f1;--mute:#9a9a9a;--line:#2a2a2a;
 --acc:#ff5000;--tight:#e5484d;--snug:#e08a00;--good:#12a594;--loose:#3e63dd}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -84,26 +84,22 @@ table.chart th,table.chart td{padding:2px}
 table.chart input{width:62px;height:34px;padding:0 7px;text-align:right;font-size:14px}
 table.chart td:first-child input{width:54px;text-align:left;font-weight:600}
 table.chart select{width:104px;height:34px;padding:0 6px;font-size:13px}
-table.chart .fl{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin-top:3px;justify-content:center}
-table.chart .fl input{width:14px;height:14px}
 .x{height:30px;width:30px;padding:0;border:0;color:var(--mute);background:none}
 .sizes{border-top:1px solid var(--line)}
-.sz{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:0}
-.sz:hover{background:var(--panel)}
-.sz.sel{background:var(--panel)}
+.sz{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:11px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.sz:hover,.sz.sel{background:var(--panel)}
 .sz>b{font:700 17px "Inter Tight",Inter,sans-serif}
-.sz.best>b{color:var(--acc)}
-.sz .meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.sz .meter i{display:block;height:100%;background:var(--ink)}
-.sz.best .meter i{background:var(--acc)}
-.sz em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.sz small{grid-column:2/4;color:var(--mute);font-size:13px;margin-top:-6px}
+.sz small{grid-column:2;color:var(--mute);font-size:13px}
+.v-order{color:var(--good)}.v-risky{color:var(--snug)}.v-no{color:var(--tight)}.v-unknown{color:var(--mute)}
+.ask{border:1px solid var(--snug);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px}
+.ask p{margin:0 0 8px}.ask img{max-width:100%;border-radius:8px;display:block;margin:0 0 10px}
+.note{color:var(--snug);font-size:13px;margin:8px 0 0}
+.rates{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+.rates label{font-size:12px;color:var(--mute)}.rates select{height:34px;font-size:13px;padding:0 6px}
 .scale{margin-top:4px}
 .sc{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
 .sc>span{font-size:13px;color:var(--mute)}
 .sc p{margin:0;font-size:14px}
-.track{grid-column:2;position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--tight) 0 18%,var(--snug) 18% 36%,var(--good) 36% 64%,var(--loose) 64% 100%);opacity:.85}
-.track i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transform:translateX(-50%)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 /* body view */
@@ -121,17 +117,17 @@ table.chart .fl input{width:14px;height:14px}
 .lead{color:var(--mute);margin:8px 0 24px}
 /* lists */
 .list{display:grid;gap:10px;margin-top:16px}
-.row{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
-.row .t{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.row .t{flex:1 1 200px}
 .row .t b{display:block}.row .t small{color:var(--mute)}
 .row img,.row .ph{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--panel);flex:none}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
 pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-height:300px;overflow:auto}
-.ok{color:var(--good)}
 .appbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;font-size:14px;text-align:left}
 .appbox ol{padding-left:20px;margin:10px 0 6px}.appbox li{margin:8px 0;color:var(--mute)}.appbox li button{margin-right:6px}
 .empty .appbox{margin-top:16px;background:var(--bg)}.empty .appbox button{margin-top:0}
 @media(max-width:1000px){.check,.bodyg,.cols{grid-template-columns:minmax(0,1fr)}.stage,.avatar{position:static}.frame{height:70vh}.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){header .in{flex-wrap:wrap;height:auto;gap:4px 16px;padding-top:12px;padding-bottom:6px}nav{order:3;flex-basis:100%;overflow-x:auto}nav a{white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
@@ -152,9 +148,9 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <section id="check"><div class="in check">
 <div class="stage">
 <div class="frame" id="frame">
-<div class="seg" role="tablist"><button type="button" data-tab="photo" role="tab">On model</button><button type="button" data-tab="sketch" role="tab">Measurements</button></div>
+<div class="seg" role="tablist"><button type="button" data-tab="photo" role="tab">Style preview</button><button type="button" data-tab="sketch" role="tab">Measurements</button></div>
 <div class="fact" id="photoActs" hidden><button type="button" id="rerender">Render again</button></div>
-<div id="photoView" style="display:contents"><img id="render" alt="AI picture of your model wearing the selected size" hidden><div class="empty" id="renderEmpty"></div></div>
+<div id="photoView" style="display:contents"><img id="render" alt="AI style preview, not a fit check" hidden><div class="empty" id="renderEmpty"></div></div>
 <svg id="sketch" hidden aria-label="Flat drawing of the garment with its measurements"></svg>
 <div class="busy" id="busy" hidden><div class="spin"></div><span id="busyT">Rendering…</span></div>
 </div>
@@ -167,12 +163,13 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <div><label class="f" for="iCat">Type</label><select id="iCat"><option value="top">T-shirt / shirt</option><option value="hoodie">Hoodie / sweatshirt</option><option value="outer">Jacket / coat</option><option value="bottom">Pants / jeans</option><option value="shorts">Shorts</option></select></div>
 <div><label class="f" for="iCut">Fit you want</label><select id="iCut"><option value="slim">Slim</option><option value="regular">Regular</option><option value="relaxed">Relaxed</option><option value="oversized">Oversized</option></select></div>
 </div>
-<div class="two"><div><label class="f" for="iMode">Compare with</label><select id="iMode"></select></div><label id="elWrap" style="display:flex;gap:8px;align-items:center;align-self:end;height:40px"><input type="checkbox" id="iElastic"> Elastic waist</label></div>
+<div class="two"><div><label class="f" for="iStretch">Fabric stretch</label><select id="iStretch"><option value="none">None or not stated</option><option value="some">Some (2-4% elastane)</option><option value="high">High (5%+ or rib knit)</option></select></div><label id="elWrap" style="display:flex;gap:8px;align-items:center;align-self:end;height:40px"><input type="checkbox" id="iElastic"> Elastic waist</label></div>
 
 <div>
 <h3>Size chart</h3>
 <div class="drop" id="zChart" tabindex="0" role="button"><div><b id="zChartT">Paste the size chart</b><small id="zChartS">Screenshot it (<kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) and press <kbd>Ctrl</kbd>+<kbd>V</kbd>, or drop an image here.</small></div></div>
 <p class="msg" id="readMsg"></p>
+<div id="chartAsk"></div>
 <details id="tblBox"><summary>Edit the numbers</summary>
 <div class="scroll"><table class="chart" id="chart"></table></div>
 <div class="acts"><button type="button" id="addRow">Add size</button><button type="button" id="addCol">Add measurement</button></div>
@@ -192,6 +189,12 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 </div>
 
 <div id="detail"></div>
+<div id="seller" hidden><h3>Ask the seller</h3><p class="msg" id="sellerText" lang="zh" style="font-size:14px;color:var(--ink)"></p><button type="button" id="sellerCopy" style="margin-top:8px">Copy message</button></div>
+<details id="qcBox"><summary>Warehouse check, before you ship</summary>
+<p class="msg">Ask your agent to measure the item laid flat, then enter the numbers here. Widths are flat, edge to edge.</p>
+<div class="fields" id="qcForm" style="margin-top:10px"></div>
+<p id="qcOut" style="margin:12px 0 0"></p>
+</details>
 
 <div class="acts"><button type="button" class="pri" id="saveItem">Save item</button><button type="button" id="newItem">New item</button><span class="msg" id="saveMsg" style="align-self:center;margin:0"></span></div>
 <input type="file" id="fChart" accept="image/*" hidden><input type="file" id="fPhoto" accept="image/*" hidden>
@@ -232,7 +235,8 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <section id="clothes"><div class="in cols">
 <div>
 <h1>My clothes</h1>
-<p class="lead">Measure clothes that fit you well, laid flat. Then compare any shop size against them.</p>
+<p class="lead">Measure clothes you own, laid flat, then rate how they fit. The verdicts learn from your ratings. Include a piece that is too tight if you have one.</p>
+<p class="msg" id="gTrust"></p>
 <div class="list" id="gList"></div>
 </div>
 <div class="card stack">
@@ -241,6 +245,7 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <div><label class="f" for="gCat">Type</label><select id="gCat"><option value="top">T-shirt / shirt</option><option value="hoodie">Hoodie / sweatshirt</option><option value="outer">Jacket / coat</option><option value="bottom">Pants / jeans</option><option value="shorts">Shorts</option></select></div></div>
 <p class="msg" style="margin:0">Widths measured flat, edge to edge. The app doubles them.</p>
 <div class="fields" id="gForm"></div>
+<div class="two"><div><label class="f" for="gStretch">Fabric stretch</label><select id="gStretch"><option value="none">None</option><option value="some">Some</option><option value="high">High</option></select></div><label id="gElWrap" style="display:flex;gap:8px;align-items:center;align-self:end;height:40px"><input type="checkbox" id="gElastic"> Elastic waist</label></div>
 <div class="acts"><button type="button" class="pri" id="gSave">Save piece</button><button type="button" id="gNew">Clear</button></div>
 <p class="msg" id="gMsg"></p>
 </div>
@@ -254,7 +259,7 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <section id="settings"><div class="in cols">
 <div class="card stack">
 <h2>Gemini</h2>
-<p class="msg" style="margin:0">Reads size charts and renders your model. Uses your own key from Google AI Studio, saved only in this browser. If Makra has a key in this browser, it's used automatically.</p>
+<p class="msg" style="margin:0">Reads size chart pictures and makes style previews. It never decides whether something fits. Uses your own key from Google AI Studio, saved only in this browser. If Makra has a key in this browser, it's used automatically.</p>
 <div><label class="f" for="cKey">API key</label><input type="password" id="cKey" autocomplete="off"></div>
 <div class="two"><div><label class="f" for="cModel">Text model</label><input id="cModel"></div><div><label class="f" for="cImg">Image model</label><select id="cImg"><option value="">Automatic</option></select></div></div>
 <div class="acts"><button type="button" class="pri" id="cSave">Save</button><button type="button" id="cModels">Load my models</button></div>
@@ -333,8 +338,11 @@ function reply(o) {
 </div></section>
 </main>
 
+<script src="fit.js"></script>
+<script src="chart.js"></script>
 <script>
 {
+const{KEYS,keysFor,mid}=CHART,{isTop,CUTS}=FIT;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r1=n=>Math.round(n*10)/10;
@@ -344,39 +352,20 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 
 /* ---------- vocabulary ---------- */
-const KEYS={
- length:{l:'Length',a:['衣长','后中长','body length','length','长度','总长'],len:1},
- chest:{l:'Chest',a:['胸围','胸宽','pit to pit','p2p','chest','bust'],c:1},
- shoulder:{l:'Shoulder',a:['肩宽','shoulder','肩']},
- sleeve:{l:'Sleeve',a:['袖长','sleeve','袖']},
- hem:{l:'Hem',a:['下摆围','下摆','摆围','hem'],c:1},
- waist:{l:'Waist',a:['腰围','腰宽','waist','腰'],c:1},
- hip:{l:'Hip',a:['臀围','臀宽','hips','hip','臀'],c:1},
- thigh:{l:'Thigh',a:['大腿围','腿围','横档','thigh'],c:1},
- opening:{l:'Leg opening',a:['脚口','裤口','leg opening','opening'],c:1},
- pantlen:{l:'Pants length',a:['裤长','outseam','pants length'],len:1},
- inseam:{l:'Inseam',a:['内裆长','内长','inseam'],len:1},
- rise:{l:'Front rise',a:['前裆','前浪','front rise','rise']}
-};
-const TOPK=['length','chest','shoulder','sleeve','hem'],BOTK=['waist','hip','thigh','opening','pantlen','inseam','rise'];
-const isTop=c=>c==='top'||c==='hoodie'||c==='outer';
-const keysFor=c=>isTop(c)?TOPK:BOTK;
-const ALIAS=Object.entries(KEYS).flatMap(([k,v])=>v.a.map(a=>[a,k])).sort((x,y)=>y[0].length-x[0].length);
-function keyOf(tok,cat){tok=tok.toLowerCase();for(const[a,k]of ALIAS)if(tok.includes(a)){if(k==='length'&&!isTop(cat))return'pantlen';return k}return null}
-
 const CATS={top:'T-shirt / shirt',hoodie:'Hoodie / sweatshirt',outer:'Jacket / coat',bottom:'Pants / jeans',shorts:'Shorts'};
 const grpOf=c=>c==='top'?'tee':isTop(c)?'outer':'pants';
 const GROUPS={
  me:{t:'You',f:[['height','Height','cm','Standing straight, without shoes.'],['weight','Weight','kg','Optional, helps the model look right.']]},
  tee:{t:'T-shirts & shirts',f:[['chest','Chest','cm','Around the fullest part of the chest, under the arms.'],['shoulder','Shoulder width','cm','Across the back, from one shoulder bone to the other.'],['arm','Arm length','cm','From the shoulder bone to the wrist bone, arm relaxed.']]},
  outer:{t:'Hoodies & jackets',f:[['chest','Chest over a T-shirt','cm','Measure over what you usually wear underneath. Empty uses your T-shirt chest.'],['shoulder','Shoulder width','cm','Empty uses your T-shirt value.'],['arm','Arm length','cm','Empty uses your T-shirt value.']]},
- pants:{t:'Pants & shorts',f:[['waist','Waist','cm','Around where your pants sit, usually at or just below the belly button.'],['hip','Hips','cm','Around the widest part of your seat.'],['thigh','Thigh','cm','Around the top of one thigh, just under the crotch.'],['inseam','Inseam','cm','From the crotch straight down to the floor.']]}
+ pants:{t:'Pants & shorts',f:[['waist','Waist','cm','Around the widest part of your stomach where pants sit. Also used to check the belly in tops.'],['hip','Hips','cm','Around the widest part of your seat.'],['thigh','Thigh','cm','Around the top of one thigh, just under the crotch.'],['inseam','Inseam','cm','From the crotch straight down to the floor.']]}
 };
 
 /* ---------- storage ---------- */
 const S={profile:null,garments:{},items:{},draft:null,tomb:{}};
 const LS='fitcheck.v1';
-try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)Object.assign(S,o)}catch(e){}
+const stored=localStorage.getItem(LS);
+if(stored){if(!localStorage.getItem(LS+'.backup'))localStorage.setItem(LS+'.backup',stored);Object.assign(S,JSON.parse(stored))}
 S.tomb=S.tomb||{};
 function migrate(p){
  if(!p)return{sex:'man',me:{},tee:{pref:'regular'},outer:{pref:'oversized'},pants:{pref:'regular'}};
@@ -385,11 +374,11 @@ function migrate(p){
  return{sex:'man',desc:'',me:{height:p.height,weight:p.weight},tee:{chest:p.chest,shoulder:p.shoulder,arm:p.arm,pref:pr},outer:{pref:pr},pants:{waist:p.waist,hip:p.hip,thigh:p.thigh,inseam:p.inseam,pref:pr},updated:p.updated};
 }
 let B=migrate(S.profile&&!S.profile.sample?S.profile:null);
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+const saveFailed=()=>{$('#sync').textContent='Not saved: browser storage is full or blocked'};
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){saveFailed()}}
 function put(id,obj){if(id!=='draft'){if(obj)obj.updated=Date.now();else S.tomb[id]=Date.now();queueSheet()}save()}
-const IDBK='fitcheck';
 const IDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('fitcheck',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function idbPut(k,v){const d=await IDB();return new Promise(ok=>{const t=d.transaction('f','readwrite');v==null?t.objectStore('f').delete(k):t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=ok})}
+async function idbPut(k,v){const d=await IDB();return new Promise(ok=>{const t=d.transaction('f','readwrite');v==null?t.objectStore('f').delete(k):t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=t.onabort=()=>{saveFailed();ok()}})}
 async function idbGet(k){const d=await IDB();return new Promise(ok=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}
 function parseScan(name,buf){
  const ext=name.split('.').pop().toLowerCase();
@@ -430,70 +419,46 @@ function bodyFor(cat){
  if(g==='outer'){b.chest=o.chest||t.chest;b.shoulder=o.shoulder||t.shoulder;b.arm=o.arm||t.arm;b.layered=!!o.chest}
  return b;
 }
-const hasBody=cat=>{const b=bodyFor(cat);return isTop(cat)?!!(b.height&&b.chest):!!(b.height&&(b.waist||b.hip))};
-
 /* ---------- item state ---------- */
-const blankItem=()=>({id:uid(),name:'',url:'',cat:'top',cut:bodyFor('top').pref,elastic:false,mode:'body',chart:{cols:['length','chest','shoulder','sleeve'],flat:{},rows:[]}});
-let I=S.draft&&S.draft.chart?S.draft:blankItem();if(!I.id)I.id=uid();if(!I.mode||I.mode==='ref')I.mode=I.ref||'body';
-let sel=0,tab=null,tabPicked=false,prodBlob=null,active='chart';
+const blankItem=()=>({id:uid(),name:'',url:'',cat:'top',cut:bodyFor('top').pref,stretch:'none',elastic:false,chart:{cols:['length','chest','shoulder','sleeve'],flat:{},rows:[],v2:true}});
+// Older charts stored a guess for flat or around, so those are asked again.
+function normItem(x){
+ if(!x.chart.v2){x.chart.flat={};x.chart.v2=true}
+ x.stretch=x.stretch||'none';delete x.mode;delete x.ref;return x;
+}
+Object.values(S.items).forEach(normItem);
+let I=S.draft&&S.draft.chart?normItem(S.draft):blankItem();if(!I.id)I.id=uid();
+let sel=0,tab='sketch',prodBlob=null,chartBlob=null,active='chart';
 
-/* ---------- fit rules ---------- */
-const CH={slim:[4,10],regular:[10,17],relaxed:[17,24],oversized:[24,40]};
-const HP={slim:[2,7],regular:[7,12],relaxed:[12,18],oversized:[18,32]};
-const TH={slim:[2,7],regular:[7,13],relaxed:[13,20],oversized:[20,34]};
-const SH={slim:[-2,2],regular:[-1.5,3],relaxed:[0,6],oversized:[3,15]};
-const LOFF={slim:-3,regular:-1,relaxed:1,oversized:2};
-const CUTS=['slim','regular','relaxed','oversized'];
-const W={belly:.8,chest:1,hip:1,waist:1.2,shoulder:.7,length:.5,pantlen:.5,inseam:.5,sleeve:.4,thigh:.7};
-function lm(b){const H=b.height||175,crotch=b.inseam||0.45*H;return{H,crotch,hps:0.828*H,waistW:0.595*H,knee:0.285*H}}
-function fullVals(it,row){const o={};for(const k of it.chart.cols){const v=+row.v[k];if(!k||!KEYS[k]||!isFinite(v)||v<=0)continue;o[k]=KEYS[k].c&&it.chart.flat[k]?v*2:v}return o}
-function shift(cat,b){return cat==='hoodie'?(b.layered?0:3):cat==='outer'?(b.layered?3:6):0}
-function classify(e,R,sh){
- if(e<0)return{w:'too tight',i:-1};if(e<R.slim[0]+sh)return{w:'tight',i:-0.5};
- for(let i=0;i<4;i++){const[lo,hi]=R[CUTS[i]];if(e<hi+sh||i===3)return{w:i===3&&e>R.oversized[1]+sh?'very oversized':CUTS[i],i}}
-}
-function judgeCirc(e,R,cut,sh){
- const c=classify(e,R,sh),want=CUTS.indexOf(cut),[lo,hi]=R[cut].map(x=>x+sh);
- let st=0,pen=0;
- if(e<lo){pen=(lo-e)*(e<R.slim[0]+sh?2:1);st=e<R.slim[0]+sh?(e<0?-2:-2):-1}
- else if(e>hi){pen=e-hi;st=e>hi+8?2:1}
- const pos=Math.max(0,Math.min(100,(e-(R.slim[0]+sh-6))/((R.oversized[1]+sh+6)-(R.slim[0]+sh-6))*100));
- return{st,pen,word:c.w,pos,zone:[lo,hi]};
-}
-const bellyG=g=>g.waist||g.hem||g.chest;
-function analyze(it,row,ref){
- const b=bodyFor(it.cat),g=fullVals(it,row),L=lm(b),cut=it.cut,out=[];
- const push=o=>out.push(Object.assign({pen:0,st:null},o));
- if(ref){
-  for(const k in g){const r=ref.v[k];if(r==null)continue;const d=g[k]-r,st=Math.abs(d)<=1.5?0:d<0?(d<-4?-2:-1):(d>4?2:1);
-   push({k,st,pen:Math.abs(d)*(W[k]||.5),txt:Math.abs(d)<=1.5?'Same as yours':sg(d)+' cm vs yours',pos:Math.max(0,Math.min(100,50+d*5))})}
- }else if(isTop(it.cat)){
-  const sh=shift(it.cat,b);
-  if(g.chest&&b.chest){const e=g.chest-b.chest,j=judgeCirc(e,CH,cut,sh);push({k:'chest',st:j.st,pen:j.pen*W.chest,txt:j.word[0].toUpperCase()+j.word.slice(1)+' fit, '+sg(e)+' cm',pos:j.pos})}
-  const bg=bellyG(g);if(bg&&b.waist){const e=bg-b.waist,j=judgeCirc(e,CH,cut,sh);push({k:'belly',st:j.st,pen:j.pen*W.belly,txt:(e<0?'Too tight':j.word[0].toUpperCase()+j.word.slice(1))+' around your belly, '+sg(e)+' cm',pos:j.pos})}
-  if(g.shoulder&&b.shoulder){const d=g.shoulder-b.shoulder,R=SH[cut],ps=d/2;let st=0,pen=0;if(d<R[0]){st=d<R[0]-3?-2:-1;pen=(R[0]-d)*2}else if(d>R[1]){st=d>R[1]+5?2:1;pen=d-R[1]}
-   push({k:'shoulder',st,pen:pen*W.shoulder,txt:Math.abs(ps)<1?'Seam on your shoulder':ps>0?'Seam drops '+r1(ps)+' cm past your shoulder':'Seam '+r1(-ps)+' cm inside your shoulder',pos:Math.max(0,Math.min(100,50+(d-(R[0]+R[1])/2)*4))})}
-  if(g.length&&b.height){const hem=L.hps-g.length,rel=hem-L.crotch,ideal=L.hps-L.crotch+LOFF[cut]+(it.cat==='hoodie'?2:it.cat==='outer'?5:0),d=g.length-ideal;
-   const st=d<-3.5?(d<-8?-2:-1):d>3.5?(d>8?2:1):0;push({k:'length',st,pen:Math.max(0,Math.abs(d)-3.5)*W.length,txt:'Ends '+r1(Math.abs(rel))+' cm '+(rel>=0?'above':'below')+' your crotch',pos:Math.max(0,Math.min(100,50+d*4))})}
-  if(g.sleeve){if(g.sleeve>=40&&b.arm){const drop=g.shoulder&&b.shoulder?Math.max(0,(g.shoulder-b.shoulder)/2):0,d=g.sleeve+drop-b.arm,R=cut==='oversized'?[0,8]:[-1.5,3.5];
-    const st=d<R[0]?(d<R[0]-4?-2:-1):d>R[1]?(d>R[1]+5?2:1):0;push({k:'sleeve',st,pen:(d<R[0]?(R[0]-d)*2:d>R[1]?d-R[1]:0)*W.sleeve,txt:'Ends '+r1(Math.abs(d))+' cm '+(d>=0?'past':'short of')+' your wrist',pos:Math.max(0,Math.min(100,50+(d-(R[0]+R[1])/2)*4))})}
-   else push({k:'sleeve',txt:'Short sleeve, '+g.sleeve+' cm'})}
- }else{
-  const sh=it.cat==='shorts';
-  if(g.waist&&b.waist){const e=g.waist-b.waist,R=it.elastic?[-14,6]:[-1.5,3];const st=e<R[0]?(e<R[0]-3?-2:-1):e>R[1]?(e>R[1]+5?2:1):0;
-   push({k:'waist',st,pen:(e<R[0]?(R[0]-e)*2:e>R[1]?e-R[1]:0)*W.waist,txt:(it.elastic?'Elastic, ':'')+sg(e)+' cm '+(st===0?'(fits)':e<0?'(tight)':'(loose, needs a belt)'),pos:Math.max(0,Math.min(100,50+(e-(R[0]+R[1])/2)*5))})}
-  if(g.hip&&b.hip){const e=g.hip-b.hip,j=judgeCirc(e,HP,it.cut,0);push({k:'hip',st:j.st,pen:j.pen*W.hip,txt:j.word[0].toUpperCase()+j.word.slice(1)+' fit, '+sg(e)+' cm',pos:j.pos})}
-  if(g.thigh&&b.thigh){const e=g.thigh-b.thigh,j=judgeCirc(e,TH,it.cut,0);push({k:'thigh',st:j.st,pen:j.pen*W.thigh,txt:j.word[0].toUpperCase()+j.word.slice(1)+' leg, '+sg(e)+' cm',pos:j.pos})}
-  if(g.pantlen&&b.height){const bot=L.waistW-g.pantlen;
-   if(sh)push({k:'pantlen',txt:'Ends '+r1(Math.abs(bot-L.knee))+' cm '+(bot>=L.knee?'above':'below')+' your knee'});
-   else{const d=g.pantlen-(L.waistW-3),st=d<-3?(d<-7?-2:-1):d>2?(d>6?2:1):0;push({k:'pantlen',st,pen:(d<-3?-3-d:d>2?d-2:0)*W.pantlen,txt:bot>1?'Hem '+r1(bot)+' cm above the floor':'Hem '+r1(-bot)+' cm past the floor, stacks on your shoes',pos:Math.max(0,Math.min(100,50+(d+0.5)*5))})}}
-  if(g.inseam&&b.inseam&&!sh){const d=g.inseam-b.inseam,st=d<-3?(d<-7?-2:-1):d>1.5?(d>6?2:1):0;push({k:'inseam',st,pen:(d<-3?-3-d:d>1.5?d-1.5:0)*W.inseam,txt:sg(d)+' cm vs your inseam',pos:Math.max(0,Math.min(100,50+(d+0.75)*5))})}
- }
- const sc=out.filter(o=>o.st!==null);
- return{out,g,b,score:sc.length?Math.max(0,Math.round(100-2.5*sc.reduce((s,o)=>s+o.pen,0))):null};
-}
+/* ---------- verdicts ---------- */
+const VERDICT={order:'Order',risky:'Risky',no:"Don't order",unknown:"Can't tell"};
+const LOOKS={small:'slimmer than you want',big:'looser than you want'};
+const BODY_L={height:'height',chest:'chest',shoulder:'shoulder width',arm:'arm length',waist:'waist',hip:'hips',thigh:'thigh',inseam:'inseam'};
+const ZH={length:'衣长',chest:'胸围',shoulder:'肩宽',sleeve:'袖长',hem:'下摆',waist:'腰围',waistStretched:'松紧腰拉开后的最大腰围',hip:'臀围',thigh:'大腿围',pantlen:'裤长',inseam:'内裆长'};
 const lbl=k=>KEYS[k]?KEYS[k].l:k==='belly'?'Belly':k;
-const ST_COL=st=>st==null?'var(--line)':st<=-2?'var(--tight)':st===-1?'var(--snug)':st===0?'var(--good)':'var(--loose)';
+const lows=ks=>ks.map(k=>lbl(k).toLowerCase()).join(', ');
+const colour=z=>!z||z.status==='unknown'?'var(--mute)':z.status==='fail'?'var(--tight)':z.status==='risky'||z.look==='small'?'var(--snug)':z.look==='big'?'var(--loose)':'var(--good)';
+const evalFit=(it,garment,margins,owned=Object.values(S.garments))=>FIT.evaluate({cat:it.cat,cut:it.cut,stretch:it.stretch,elastic:it.elastic,body:bodyFor(it.cat),garment,margins:Object.assign({},B.margins,margins),owned});
+function judge(it){
+ const all=it.chart.rows.map(row=>{const r=evalFit(it,CHART.full(it.chart,row));if(it.chart.unchecked&&r.verdict!=='no')r.verdict='unknown';return r});
+ return{all,best:FIT.best(all)};
+}
+const zoneText=z=>z.text+(LOOKS[z.look]?', '+LOOKS[z.look]:'');
+function why(it,r){
+ if(r.verdict==='no')return r.zones.filter(z=>z.status==='fail').map(z=>z.text).join('. ')+'.';
+ if(r.verdict==='unknown'){
+  const un=CHART.unclear(it.chart),g=r.missing.filter(m=>m.side==='garment'&&!un.includes(m.k)).map(m=>m.k),b=r.missing.filter(m=>m.side==='body').map(m=>BODY_L[m.k]);
+  return[it.chart.unchecked&&'Confirm the numbers read from the picture.',un.length&&'Say if '+lows(un)+' is flat or all around.',g.length&&'The chart has no '+lows(g)+'.',b.length&&'Add your '+b.join(', ')+' in My body.'].filter(Boolean).join(' ');
+ }
+ if(r.verdict==='risky')return r.zones.filter(z=>z.status==='risky'||LOOKS[z.look]).map(zoneText).join('. ')+'.';
+ return'Fits, even after measuring error.';
+}
+const trust=r=>r.calibrated?`Compared with your ${r.comparedWith}.`:'Not calibrated: rate clothes of this type in My clothes first.';
+function sellerMessage(it,row,r){
+ const un=CHART.unclear(it.chart),ks=[...new Set([...un,...r.missing.filter(m=>m.side==='garment').map(m=>m.k)])];
+ if(it.elastic&&!row.v.waistStretched)ks.push('waistStretched');
+ return ks.length?`你好，请问${row.s&&row.s!=='?'?row.s+'码':'这款'}的${ks.map(k=>ZH[k]).join('、')}是多少厘米？麻烦平铺实际测量一下，并说明是平铺宽度还是一圈的尺寸，谢谢！`:'';
+}
 
 /* ---------- flat sketch ---------- */
 function topShape(cat,g,cut){
@@ -513,11 +478,12 @@ function botShape(g,cut){
 function drawSketch(){
  const svg=$('#sketch'),row=I.chart.rows[sel];
  if(!row){svg.innerHTML='';return}
- const ref=I.mode!=='body'?S.garments[I.mode]:null,res=analyze(I,row,ref),g=res.g,b=res.b,L=lm(b),top=isTop(I.cat);
- const st=k=>{const o=res.out.find(x=>x.k===k);return o?ST_COL(o.st):'var(--mute)'};
+ const mids=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mid(x)]));
+ const res=judge(I).all[sel],g=mids(CHART.full(I.chart,row)),b=bodyFor(I.cat),L=FIT.landmarks(b),top=isTop(I.cat),ref=S.garments[res.comparedId];
+ const st=k=>colour(res.zones.find(z=>z.k===k));
  const T=(x,y,t,c,a='middle',sz=3)=>`<text x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}" fill="${c||'var(--ink)'}" font-family="Inter,sans-serif" font-weight="600">${esc(t)}</text>`;
  const Ln=(x1,y1,x2,y2,c,dash)=>`<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${c||'var(--mute)'}" stroke-width="0.35" ${dash?'stroke-dasharray="1.2 1"':''}/>`;
- const lab=k=>KEYS[k].l+' '+r1(row.v[k]!=null?+row.v[k]:0)+(KEYS[k].c&&I.chart.flat[k]?' flat':'');
+ const lab=k=>KEYS[k].l+' '+r1(mid(row.v[k]))+(KEYS[k].c&&I.chart.flat[k]?' flat':'');
  let h='',minX,maxX,minY,maxY;
  if(top){
   const s=topShape(I.cat,g,I.cut);
@@ -527,7 +493,7 @@ function drawSketch(){
   if(I.cat==='outer')h+=Ln(0,6,0,s.L,'var(--mute)');
   if(b.chest){const bw=b.chest/4,cy=L.hps-L.crotch;h+=`<rect x="${r1(-bw)}" y="${r1(s.ar[1]-2)}" width="${r1(bw*2)}" height="${r1(Math.max(4,cy-s.ar[1]+2))}" fill="none" stroke="var(--acc)" stroke-width="0.45" stroke-dasharray="1.5 1.2" rx="3"/>`;
    h+=Ln(-s.W/2-4,cy,s.W/2+14,cy,'var(--acc)',1)+T(s.W/2+15,cy+1,'your crotch','var(--acc)','start',2.6)+T(0,cy-2,'your body','var(--acc)','middle',2.6)}
-  const y0=s.ar[1]+10;h+=Ln(-s.W/2,y0,s.W/2,y0,st('chest'))+T(0,y0-1.5,lab('chest'),st('chest'));
+  const y0=s.ar[1]+10;if(g.chest)h+=Ln(-s.W/2,y0,s.W/2,y0,st('chest'))+T(0,y0-1.5,lab('chest'),st('chest'));
   if(g.shoulder)h+=Ln(-s.S/2,4,s.S/2,4,st('shoulder'),1)+T(s.S/2+3,3,lab('shoulder'),st('shoulder'),'start');
   if(g.length){const x=-Math.max(s.hemW/2,s.W/2,s.et[0],s.eb[0])-6;h+=Ln(x,0,x,s.L,st('length'))+T(x-2,s.L*0.62,lab('length'),st('length'),'end')}
   if(g.sleeve){const mx=(s.sh[0]+s.et[0])/2,my=(s.sh[1]+s.et[1])/2;h+=T(mx+6,my-4,lab('sleeve'),st('sleeve'),'start')}
@@ -538,7 +504,7 @@ function drawSketch(){
   h+=`<path d="${s.d}" fill="var(--bg)" stroke="var(--ink)" stroke-width="0.5" stroke-linejoin="round"/>`+Ln(-s.wf/2,4,s.wf/2,4)+Ln(0,4,0,s.rise-3);
   if(b.height){const fy=L.waistW,ky=L.waistW-L.knee;const y=I.cat==='shorts'?ky:fy;h+=Ln(-s.oc-16,y,s.oc+16,y,'var(--acc)',1)+T(-s.oc-17,y+1,I.cat==='shorts'?'your knee':'floor','var(--acc)','end',2.6)}
   if(b.waist)h+=Ln(-b.waist/4,-2,b.waist/4,-2,'var(--acc)',1);
-  h+=T(0,-3.5,lab('waist'),st('waist'));
+  if(g.waist)h+=T(0,-3.5,lab('waist'),st('waist'));
   if(g.hip)h+=Ln(-s.hf/2,s.hipY,s.hf/2,s.hipY,st('hip'))+T(0,s.hipY-1.5,lab('hip'),st('hip'));
   if(g.thigh)h+=Ln(s.ic,s.rise+3,s.oc,s.rise+3,st('thigh'))+T(s.oc+3,s.rise+4,lab('thigh'),st('thigh'),'start');
   const lk=g.pantlen?'pantlen':g.inseam?'inseam':null;if(lk){const x=s.ho+6;h+=Ln(x,lk==='inseam'?s.rise:0,x,s.L,st(lk))+T(x+2,s.L*0.6,lab(lk),st(lk),'start')}
@@ -550,8 +516,8 @@ function drawSketch(){
 
 /* ---------- Gemini ---------- */
 const CFG='fitcheck.cfg';
-let cfg={};try{cfg=JSON.parse(localStorage.getItem(CFG)||'{}')||{}}catch(e){}
-function makra(){try{return JSON.parse(localStorage.getItem('makra_cfg')||'{}')||{}}catch(e){return{}}}
+const cfg=JSON.parse(localStorage.getItem(CFG)||'{}');
+const makra=()=>JSON.parse(localStorage.getItem('makra_cfg')||'{}');
 const gKey=()=>cfg.key||makra().key||'';
 const gModel=()=>cfg.model||makra().model||'gemini-3.5-flash-lite';
 const GB='https://generativelanguage.googleapis.com/v1beta/';
@@ -602,10 +568,10 @@ function errText(e){return quotaErr(e)?"Your API key can't make pictures: Google
 function setApp(on){cfg.useApp=on;const o=Object.assign({},cfg);delete o._auto;try{localStorage.setItem(CFG,JSON.stringify(o))}catch(e){}showAvatar();if(cur()==='check')updatePhoto()}
 async function toPng(src){const u=typeof src==='string'?src:URL.createObjectURL(src);const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});
  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return new Promise(ok=>c.toBlob(ok,'image/png'))}
-async function copyImg(src,btn){try{const b=await toPng(src);await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);if(btn)btn.textContent='Copied ✓'}catch(e){if(btn)btn.textContent='Could not copy'}}
-async function copyPrompt(t,btn){try{await navigator.clipboard.writeText(t);if(btn)btn.textContent='Copied ✓'}catch(e){if(btn)btn.textContent='Could not copy'}window.open('https://gemini.google.com/app','_blank','noopener')}
+async function copyImg(src,btn){try{const b=await toPng(src);await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);if(btn)btn.textContent='Copied'}catch(e){if(btn)btn.textContent='Could not copy'}}
+async function copyPrompt(t,btn){try{await navigator.clipboard.writeText(t);if(btn)btn.textContent='Copied'}catch(e){if(btn)btn.textContent='Could not copy'}window.open('https://gemini.google.com/app','_blank','noopener')}
 const blobToUrl=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
-async function setAvatarImage(blob){avatar={img:await blobToUrl(blob),hash:avHash(),at:Date.now()};await idbPut('avatar',avatar);showAvatar();$('#avMsg').textContent='Model saved. Items will be shown on this model.'}
+async function setAvatarImage(blob){avatar={img:await blobToUrl(blob),hash:avHash()};await idbPut('avatar',avatar);showAvatar();$('#avMsg').textContent='Model saved. Items will be shown on this model.'}
 async function makeAvatar(){
  const m=$('#avMsg');if(!gKey()){setApp(true);return}
  const me=B.me||{};if(!me.height){m.textContent='Enter at least your height first.';return}
@@ -613,7 +579,7 @@ async function makeAvatar(){
  try{
   const ref=B.refPhoto?await idbGet('refphoto'):null;
   const url=await gemImage(avatarPrompt(!!ref),ref?[ref]:[]);
-  avatar={img:url,hash:avHash(),at:Date.now()};await idbPut('avatar',avatar);showAvatar();m.textContent='Done. Items will be rendered on this model.';
+  avatar={img:url,hash:avHash()};await idbPut('avatar',avatar);showAvatar();m.textContent='Done. Items will be rendered on this model.';
  }catch(e){m.textContent=errText(e);if(quotaErr(e))setApp(true)}
  finally{$('#avBusy').hidden=true;$('#avGo').disabled=false}
 }
@@ -626,25 +592,11 @@ function showAvatar(){
 
 /* ---------- render ---------- */
 const looks=es=>es<0?'Too small: fabric stretched hard, strong horizontal pull lines, the hem rides up and the body outline shows clearly.':es<4?'Tight: fabric clings to the body with visible tension creases pulling across it, the body shape shows through, no loose fabric at all at the sides.':es<10?'Snug: it follows the body closely, the outline of chest and stomach is visible, the side seams touch the body, almost no folds.':es<17?'A little room: straight sides, light folds, not clinging.':es<24?'Loose: fabric hangs away from the body with soft vertical folds.':'Very roomy and boxy: wide fabric hanging well away from the body, big folds.';
-function fitWords(res,row){
- const g=res.g,b=res.b,L=lm(b),l=[];
- l.push(`It is a ${CATS[I.cat].toLowerCase().replace(' / ',' or ')}, size ${row.s}.`);
- if(isTop(I.cat)){
-  if(g.chest&&b.chest){const e=g.chest-b.chest,es=e-shift(I.cat,b);l.push(`Chest: the garment is ${r1(e)} cm ${e>=0?'bigger':'smaller'} around than the person's chest, a ${classify(e,CH,shift(I.cat,b)).w} fit. ${looks(es)}`)}
-  const bg=bellyG(g);if(bg&&b.waist){const e=bg-b.waist,es=e-shift(I.cat,b);l.push(`Belly: the person's waist is ${b.waist} cm${b.waist>=(b.chest||0)?', bigger than their chest, so the stomach is the tightest spot':''}; the garment there has ${r1(e)} cm of room. ${looks(es)}`)}
-  if(g.shoulder&&b.shoulder){const d=(g.shoulder-b.shoulder)/2;l.push(Math.abs(d)<1?'The shoulder seams sit right on the shoulders.':d>0?`The shoulder seams drop ${r1(d)} cm down past the shoulders onto the upper arms.`:`The shoulder seams sit ${r1(-d)} cm inside the shoulders, so it pulls across them.`)}
-  if(g.length&&b.height){const rel=L.hps-g.length-L.crotch;l.push(`The hem ends ${r1(Math.abs(rel))} cm ${rel>=0?'above':'below'} the crotch${rel>12?', cropped':''}.`)}
-  if(g.sleeve)l.push(g.sleeve<40?`Short sleeves, ${g.sleeve} cm long${g.sleeve>24?', reaching near the elbow':''}.`:(()=>{const d=g.sleeve+Math.max(0,((g.shoulder||b.shoulder||0)-(b.shoulder||0))/2)-(b.arm||g.sleeve);return`Long sleeves ending ${r1(Math.abs(d))} cm ${d>=0?'past':'short of'} the wrist${d>4?', bunching at the cuff':''}.`})());
- }else{
-  if(g.waist&&b.waist)l.push(`The waistband is ${r1(Math.abs(g.waist-b.waist))} cm ${g.waist>=b.waist?'bigger':'smaller'} than the person's waist${I.elastic?' (elastic)':''}.`);
-  if(g.hip&&b.hip)l.push(`Around the hips it is ${r1(g.hip-b.hip)} cm bigger than the body (${classify(g.hip-b.hip,HP,0).w} fit).`);
-  if(g.thigh&&b.thigh)l.push(`The thighs have ${r1(g.thigh-b.thigh)} cm of room (${classify(g.thigh-b.thigh,TH,0).w} leg).`);
-  if(g.opening)l.push(`The leg opening is ${g.opening} cm around.`);
-  if(g.pantlen&&b.height){const bot=L.waistW-g.pantlen;l.push(I.cat==='shorts'?`The hem ends ${r1(Math.abs(bot-L.knee))} cm ${bot>=L.knee?'above':'below'} the knee.`:bot>1?`The hem ends ${r1(bot)} cm above the floor.`:`The legs are ${r1(-bot)} cm too long and stack on the shoes.`)}
- }
- return l.join(' ');
+function fitWords(res){
+ const b=bodyFor(I.cat),drape=z=>z.k==='chest'||z.k==='belly'?' '+looks(z.ease-FIT.layerShift(I.cat,b)):'';
+ return`It is a ${CATS[I.cat].toLowerCase().replace(' / ',' or ')}. `+res.zones.filter(z=>z.ease!=null).map(z=>`${lbl(z.k)}: ${z.text.replace(/\byour?\b/g,m=>m==='your'?"the person's":'the person')}.${drape(z)}`).join(' ');
 }
-const renderKey=row=>'r|'+I.id+'|'+hash(JSON.stringify([row.s,row.v,I.chart.flat,I.cat,I.cut,avatar&&avatar.hash,I.photoAt||0]));
+const renderKey=row=>'r|'+I.id+'|'+hash(JSON.stringify([row.s,row.v,I.chart.flat,I.cat,I.cut,avatar&&avatar.hash,I.photoAt||0,I.stretch,bodyFor(I.cat)]));
 async function doRender(force){
  const row=I.chart.rows[sel];if(!row||!avatar||!prodBlob)return;if(cfg.useApp||!gKey())return appSteps(row);
  const key=renderKey(row);
@@ -656,15 +608,13 @@ async function doRender(force){
  }catch(e){if(quotaErr(e)){cfg.useApp=true;setApp(true)}else renderEmpty('Could not render',esc(errText(e)),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
  finally{clearInterval(tick);$('#busy').hidden=true;$('#busyT').textContent='Rendering…'}
 }
-function wantNote(res){const want=I.cut,c=res.out.find(o=>o.k==='belly'&&o.st<0)||res.out.find(o=>(o.k==='chest'||o.k==='hip'||o.k==='waist')&&o.st<0);return c?`The person wanted ${want==="oversized"?"an":"a"} ${want} fit, but this size is smaller than that, so it must visibly look tighter than ${want}. `:''}
 function renderPrompt(row){
-  const res=analyze(I,row,null);
   const other=isTop(I.cat)?'plain black straight trousers and the same white sneakers':'the same grey T-shirt, untucked, and the same white sneakers';
   return `Photo 1 shows a person. Photo 2 shows a clothing item from an online shop.
 Make a new photorealistic full-body photo of exactly the same person: same face, hair, skin, body shape and proportions, same pose, same grey studio background and light. Dress them in the item from photo 2, worn with ${other}.
 Copy the item's colour, fabric, print, logos and details exactly from photo 2. Ignore any model, mannequin, text or background in photo 2.
-How it must fit, from real measurements of this size against this person: ${fitWords(res,row)}
-${wantNote(res)}Do not make it fit better, looser or more flattering than described, and do not slim or change the person's body: keep their exact build, chest and stomach from photo 1. Show realistic drape, folds and length for this amount of room. Whole body visible, vertical 3:4 framing. No text.`;
+How it must fit, from real measurements of this size against this person: ${fitWords(judge(I).all[I.chart.rows.indexOf(row)])}
+Do not make it fit better, looser or more flattering than described, and do not slim or change the person's body: keep their exact build, chest and stomach from photo 1. Show realistic drape, folds and length for this amount of room. Whole body visible, vertical 3:4 framing. No text.`;
 }
 function showRender(url){$('#render').src=url;$('#render').hidden=false;$('#renderEmpty').hidden=true;$('#photoActs').hidden=false}
 function renderEmpty(h,t,btn){$('#render').hidden=true;$('#photoActs').hidden=true;const e=$('#renderEmpty');e.hidden=false;e.innerHTML=`<h3>${h}</h3><p>${t}</p>${btn||''}`}
@@ -677,79 +627,79 @@ function appSteps(row){
 <li>Right-click Gemini's picture → <b>Copy image</b>, come back and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol></div>`+(gKey()?'<button type="button" class="ghost" id="apApi">Use the API key instead</button>':''));
 }
 async function updatePhoto(){
- const row=I.chart.rows[sel];
+ const row=I.chart.rows[sel],v=row&&judge(I).all[sel].verdict;
+ if(v==='no')return renderEmpty('No preview for this size','It does not fit you, and an AI picture could hide that.');
+ if(v==='unknown')return renderEmpty('Not enough measurements yet','A picture is only offered once the numbers give a verdict.');
  if(!avatar)return renderEmpty('Create your model first','Gemini makes a realistic person with your measurements, once.','<a class="btn" href="#body">Go to My body</a>');
  if(!row)return renderEmpty('Add the size chart','Paste the shop\'s size chart on the right.');
  if(!prodBlob)return renderEmpty('Add a product photo','Copy the item\'s photo in the shop and paste it on the right.');
  const c=await idbGet(renderKey(row));if(c)return showRender(c);
  if(cfg.useApp||!gKey())return appSteps(row);
- renderEmpty('Size '+esc(row.s),'Render this size on your model. It takes about 30 seconds.',`<button type="button" class="acc" id="goRender">Render size ${esc(row.s)}</button><br><button type="button" class="ghost" id="apUse">Use the Gemini app instead</button>`);
+ renderEmpty('Size '+esc(row.s),'An AI picture for colour and style only. It does not show the real fit.',`<button type="button" class="acc" id="goRender">Render size ${esc(row.s)}</button><br><button type="button" class="ghost" id="apUse">Use the Gemini app instead</button>`);
 }
 
 /* ---------- check view ---------- */
 function setTab(t){tab=t;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#sketch').toggleAttribute('hidden',t==='photo');$('#photoView').style.display=t==='photo'?'contents':'none';if(t==='photo')updatePhoto();else{$('#photoActs').hidden=true;drawSketch()}}
 function fillItem(){
- $('#iName').value=I.name||'';$('#iUrl').value=I.url||'';$('#iCat').value=I.cat;$('#iCut').value=I.cut;$('#iElastic').checked=!!I.elastic;$('#elWrap').hidden=isTop(I.cat);
- const rs=Object.values(S.garments).filter(g=>grpOf(g.cat)===grpOf(I.cat));
- $('#iMode').innerHTML='<option value="body">My body</option>'+rs.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
- if(I.mode!=='body'&&!rs.find(g=>g.id===I.mode))I.mode='body';$('#iMode').value=I.mode;
- drawChart();chartZone();
+ $('#iName').value=I.name||'';$('#iUrl').value=I.url||'';$('#iCat').value=I.cat;$('#iCut').value=I.cut;$('#iStretch').value=I.stretch;$('#iElastic').checked=!!I.elastic;$('#elWrap').hidden=isTop(I.cat);
+ drawChart();chartZone();drawQc();
 }
 function chartZone(){const n=I.chart.rows.length;$('#zChartT').textContent=n?'Chart: '+I.chart.rows.map(r=>r.s).join(', '):'Paste the size chart';$('#zChart').classList.toggle('act',active==='chart')}
 function photoZone(){$('#prodImg').hidden=!prodBlob;if(prodBlob)$('#prodImg').src=URL.createObjectURL(prodBlob);$('#zPhotoT').textContent=prodBlob?'Product photo added':'Paste the product photo';$('#zPhoto').classList.toggle('act',active==='photo')}
 function setActive(z){active=z;chartZone();photoZone()}
+const shown=v=>v==null?'':typeof v==='object'?v.lo+'-'+v.hi:v;
 function drawChart(){
  const c=I.chart,ks=keysFor(I.cat);
  const opts=k=>'<option value="">—</option>'+Object.keys(KEYS).filter(x=>ks.includes(x)||x===k).map(x=>`<option value="${x}"${x===k?' selected':''}>${KEYS[x].l}</option>`).join('');
- $('#chart').innerHTML='<thead><tr><th></th>'+c.cols.map((k,i)=>`<th><select data-col="${i}" aria-label="Column ${i+1}">${opts(k)}</select>${KEYS[k]&&KEYS[k].c?`<label class="fl"><input type="checkbox" data-flat="${k}"${c.flat[k]?' checked':''}>flat</label>`:''}</th>`).join('')+'<th></th></tr></thead><tbody>'+
-  c.rows.map((r,ri)=>`<tr><td><input data-s="${ri}" value="${esc(r.s)}" aria-label="Size"></td>`+c.cols.map(k=>`<td><input inputmode="decimal" data-r="${ri}" data-k="${k}" value="${r.v[k]??''}" aria-label="${esc(r.s)} ${KEYS[k]?KEYS[k].l:''}"></td>`).join('')+`<td><button class="x" type="button" data-del="${ri}" aria-label="Remove size">×</button></td></tr>`).join('')+'</tbody>';
+ $('#chart').innerHTML='<thead><tr><th></th>'+c.cols.map((k,i)=>`<th><select data-col="${i}" aria-label="Column ${i+1}">${opts(k)}</select>${KEYS[k]&&KEYS[k].c?`<select data-flat="${k}" aria-label="${KEYS[k].l}: flat or around" style="margin-top:3px"><option value="">flat or around?</option><option value="1"${c.flat[k]===true?' selected':''}>flat</option><option value="0"${c.flat[k]===false?' selected':''}>all around</option></select>`:''}</th>`).join('')+'<th></th></tr></thead><tbody>'+
+  c.rows.map((r,ri)=>`<tr><td><input data-s="${ri}" value="${esc(r.s)}" aria-label="Size"></td>`+c.cols.map(k=>`<td><input inputmode="decimal" data-r="${ri}" data-k="${k}" value="${shown(r.v[k])}" aria-label="${esc(r.s)} ${KEYS[k]?KEYS[k].l:''}"></td>`).join('')+`<td><button class="x" type="button" data-del="${ri}" aria-label="Remove size">×</button></td></tr>`).join('')+'</tbody>';
 }
 function saveDraft(){S.draft=I;save()}
 function refresh(){
- if(sel>=I.chart.rows.length)sel=Math.max(0,I.chart.rows.length-1);
- const ref=I.mode!=='body'?S.garments[I.mode]:null,body=hasBody(I.cat)||ref;
- const all=I.chart.rows.map(r=>analyze(I,r,ref));
- let best=-1,bs=-1;all.forEach((a,i)=>{if(a.score!=null&&a.score>bs){bs=a.score;best=i}});
- $('#sizes').innerHTML=I.chart.rows.length?I.chart.rows.map((r,i)=>{const a=all[i],bad=a.out.filter(o=>o.st&&o.st!==0).map(o=>lbl(o.k).toLowerCase()).join(', ');
-  return`<div class="sz${i===sel?' sel':''}${i===best?' best':''}" data-size="${i}" tabindex="0" role="button"><b>${esc(r.s||'?')}</b><div class="meter"><i style="width:${a.score??0}%"></i></div><em>${a.score!=null?a.score+'%':''}</em>${i===best?'<small>Best for you'+(bad?' · watch '+esc(bad):'')+'</small>':bad?`<small>${esc(bad)}</small>`:''}</div>`}).join(''):'<p class="msg">No sizes yet. Paste the chart above.</p>';
- const row=I.chart.rows[sel],cur=all[sel];
- if(!row){$('#vSize').textContent='No chart yet';$('#vText').textContent='';$('#detail').innerHTML=''}
- else if(!body){$('#vSize').textContent='Size '+row.s;$('#vText').innerHTML='Add your measurements in <a href="#body">My body</a> to see how it fits.';$('#detail').innerHTML=''}
- else{
-  $('#vSize').textContent='Size '+row.s+(cur.score!=null?' · '+cur.score+'%':'');
-  const edge=best===I.chart.rows.length-1&&all[best].out.some(o=>o.st!=null&&o.st<0);
-  $('#vText').textContent=bs>=0&&bs<40?'None of these sizes fit you well.':(best===sel?'Your best size.':best>=0?'Best for you: '+I.chart.rows[best].s+'.':'')+(edge?' Even the largest size is snugger than you want.':'');
-  $('#detail').innerHTML='<h3>How size '+esc(row.s)+' fits</h3><div class="scale">'+cur.out.map(o=>`<div class="sc"><span>${lbl(o.k)}</span><p><span class="dot" style="background:${ST_COL(o.st)}"></span>${esc(o.txt)}</p>${o.pos!=null?`<div class="track" title="Tight · right · loose"><i style="left:${o.pos}%"></i></div>`:''}</div>`).join('')+'</div>';
- }
+ const rows=I.chart.rows;if(sel>=rows.length)sel=Math.max(0,rows.length-1);
+ const{all,best}=judge(I),row=rows[sel],r=all[sel];
+ $('#sizes').innerHTML=rows.length?rows.map((x,i)=>`<div class="sz${i===sel?' sel':''}" data-size="${i}" tabindex="0" role="button"><b>${esc(x.s||'?')}</b><span class="v-${all[i].verdict}">${VERDICT[all[i].verdict]}${i===best?' · best of these':''}</span><small>${esc(why(I,all[i]))}</small></div>`).join(''):'<p class="msg">No sizes yet. Paste the chart above.</p>';
+ $('#vSize').textContent=row?'Size '+row.s+': '+VERDICT[r.verdict]:'No chart yet';$('#vSize').className=row?'v-'+r.verdict:'';
+ $('#vText').textContent=row?why(I,r)+' '+trust(r):'';
+ $('#detail').innerHTML=row?'<h3>How size '+esc(row.s)+' fits</h3><div class="scale">'+r.zones.map(z=>`<div class="sc"><span>${lbl(z.k)}</span><p><span class="dot" style="background:${colour(z)}"></span>${esc(zoneText(z))}</p></div>`).join('')+'</div>':'';
+ const ask=row?sellerMessage(I,row,r):'';$('#seller').hidden=!ask;$('#sellerText').textContent=ask;
+ drawAsk();updateQc();
  if(tab==='photo')updatePhoto();else drawSketch();
+}
+function drawAsk(){
+ const c=I.chart,seen=k=>c.rows.map(r=>shown(r.v[k])).filter(x=>x!=='').join(', ');
+ const guess=k=>{const m=c.rows.map(r=>mid(r.v[k])).filter(v=>v>0).sort((a,b)=>a-b),g=CHART.flatGuess(k,m[m.length>>1]);return g==null?'':g?' It looks flat.':' It looks like all around.'};
+ $('#chartAsk').innerHTML=(c.unchecked?`<div class="ask"><p>These numbers were read from a picture by AI. Compare them with the table below before trusting a verdict.</p>${chartBlob?`<img alt="Size chart picture" src="${chartUrl()}">`:''}<button type="button" class="pri" id="chartOk">The numbers are right</button></div>`:'')+
+  CHART.unclear(c).map(k=>`<div class="ask"><p>${KEYS[k].l} ${esc(seen(k))}: laid flat edge to edge, or all the way around?${guess(k)}</p><div class="acts"><button type="button" data-setflat="${k}" data-v="1">Flat</button><button type="button" data-setflat="${k}" data-v="0">All around</button></div></div>`).join('')+
+  [...(c.notes||[]),...CHART.warnings(c)].map(w=>`<p class="note">${esc(w)}</p>`).join('');
+}
+let chartSrc=null;
+function chartUrl(){if(!chartSrc||chartSrc.b!==chartBlob){if(chartSrc)URL.revokeObjectURL(chartSrc.u);chartSrc={b:chartBlob,u:URL.createObjectURL(chartBlob)}}return chartSrc.u}
+
+/* ---------- warehouse check ---------- */
+const qcKeys=()=>(isTop(I.cat)?['chest','hem','shoulder','length','sleeve']:['waist',I.elastic&&'waistStretched','hip','thigh',I.cat==='bottom'&&'pantlen']).filter(Boolean);
+const numFields=(keys,attr,v)=>keys.map(k=>`<div><label class="f" for="${attr}_${k}">${KEYS[k].l}${KEYS[k].c?' (flat)':''}</label><div class="unit"><input id="${attr}_${k}" data-${attr}="${k}" inputmode="decimal" value="${v[k]??''}"><em>cm</em></div></div>`).join('');
+function drawQc(){
+ const row=I.chart.rows[sel],qc=I.qc&&row&&I.qc.s===row.s?I.qc.v:{};
+ $('#qcForm').innerHTML=numFields(qcKeys(),'qc',qc);updateQc();
+}
+function updateQc(){
+ const row=I.chart.rows[sel],qc=I.qc&&row&&I.qc.s===row.s?I.qc.v:{},out=$('#qcOut');
+ if(!Object.values(qc).some(v=>v>0)){out.textContent='';return}
+ const g={};for(const k in qc)if(qc[k]>0)g[k]=KEYS[k].c?qc[k]*2:qc[k];
+ const r=evalFit(I,g,{len:1,circ:1}),miss=r.missing.map(m=>m.side==='body'?'your '+BODY_L[m.k]:lbl(m.k).toLowerCase());
+ const head={order:'Ship it',risky:'Ship only if you accept this',no:'Return it',unknown:'Still missing: '+miss.join(', ')}[r.verdict];
+ out.innerHTML=`<b class="v-${r.verdict}">${esc(head)}</b> ${r.verdict==='unknown'?'':esc(why(I,r))}`;
 }
 
 /* ---------- reading charts ---------- */
-function parseText(txt){
- const cat=I.cat,lines=txt.split(/\n+/).map(s=>s.trim()).filter(Boolean),split=s=>s.split(/[\s,|\t\/;；，]+/).filter(Boolean);
- let hi=-1,hk=null;
- for(let i=0;i<lines.length;i++){const t=split(lines[i]),ks=t.map(x=>keyOf(x,cat));if(ks.filter(Boolean).length>=2&&!t.some(x=>/^\d/.test(x))){hi=i;hk=t;break}}
- const rows=[],cols=new Set();
- if(hi>=0){
-  const head=hk.filter(x=>!/^(尺码|码数|尺寸|size|码|号型)$/i.test(x)),keys=head.map(x=>keyOf(x,cat));
-  for(const ln of lines.slice(hi+1)){const t=split(ln);if(t.length<2)continue;const v={};
-   t.slice(1).forEach((x,i)=>{const k=keys[i],n=parseFloat(x);if(k&&isFinite(n)){v[k]=n;cols.add(k)}});
-   if(Object.keys(v).length)rows.push({s:t[0],v})}
- }else{
-  const re=new RegExp('('+ALIAS.map(a=>a[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\s*[:：=]?\\s*(\\d+(?:\\.\\d+)?)','gi');
-  for(const ln of lines){const m=ln.match(/^([A-Za-z0-9]{1,4}L?|[0-9]{2,3}(?:\/[0-9A-Z]+)?)[\s:：码]/);const v={};let x;re.lastIndex=0;
-   while((x=re.exec(ln))){const k=keyOf(x[1],cat);if(k){v[k]=+x[2];cols.add(k)}}
-   if(Object.keys(v).length)rows.push({s:m?m[1]:'?',v})}
- }
- if(!rows.length)return false;
- I.chart={cols:Object.keys(KEYS).filter(k=>cols.has(k)),flat:{},rows};autoFlat();return true;
+function useChart(chart,extra){
+ I.chart=Object.assign({cols:chart.cols,rows:chart.rows,flat:chart.flat,notes:chart.warnings,v2:true},extra);
+ sel=Math.max(0,judge(I).best);fillItem();refresh();saveDraft();
 }
-
-function autoFlat(){
- const c=I.chart,b=bodyFor(I.cat);
- for(const k of c.cols){if(!KEYS[k]||!KEYS[k].c)continue;const bk={chest:'chest',hem:'chest',waist:'waist',hip:'hip',thigh:'thigh',opening:'thigh'}[k];
-  const vs=c.rows.map(r=>+r.v[k]).filter(v=>v>0);if(!vs.length)continue;const m=vs.sort((x,y)=>x-y)[vs.length>>1];
-  const ref=b[bk]||{chest:100,waist:82,hip:98,thigh:56}[bk],ratio=k==='opening'?0.3:k==='hem'?0.6:0.72;c.flat[k]=m<ref*ratio}
+function readText(tx){
+ const c=CHART.parse(tx,I.cat);if(!c)return readChart(null,tx);
+ useChart(c);$('#readMsg').textContent='Read '+c.rows.length+' sizes'+(c.unit==='in'?', converted from inches':'')+'.';
 }
 async function readChart(blob,text){
  const msg=$('#readMsg');
@@ -757,20 +707,17 @@ async function readChart(blob,text){
  msg.textContent='Reading the chart…';
  try{
   const j=await gemJson(`You read clothing size charts from Chinese shopping sites (Taobao, Weidian, 1688) and others. Return only JSON:
-{"category":"top"|"hoodie"|"outer"|"bottom"|"shorts","sizes":[{"size":"M","length":70,"chest":112}],"flat":{"chest":false},"note":"short English note on anything odd"}
+{"category":"top"|"hoodie"|"outer"|"bottom"|"shorts","unit":"cm"|"in","sizes":[{"size":"M","length":70,"chest":"112-116"}],"labels":{"chest":"胸围"},"note":"short English note on anything odd"}
 category: top = T-shirt or shirt, hoodie = hoodie or sweatshirt, outer = jacket or coat, bottom = long pants, shorts = shorts.
-Measurement keys: length (衣长), chest (胸围; 胸宽 or pit to pit is flat), shoulder (肩宽), sleeve (袖长), hem (下摆), waist (腰围), hip (臀围), thigh (大腿围/腿围), opening (脚口), pantlen (裤长 / outseam), inseam (内长), rise (前裆).
-Values in centimetres as numbers; convert inches (×2.54). If a width is a flat or half width (宽, pit to pit, 1/2), set flat[key]=true and keep the value as written. Skip recommended height or weight columns but mention them in note. For a range like 66-68 use the middle.
+Measurement keys: length (衣长), chest (胸围, 胸宽), shoulder (肩宽), sleeve (袖长), hem (下摆), waist (腰围), waistStretched (拉伸腰围), hip (臀围), thigh (大腿围), opening (脚口), pantlen (裤长, outseam), inseam (内长), rise (前裆).
+Copy every number exactly as printed, never convert, double or halve it. Write ranges as "112-116". Leave out any number you cannot read clearly. labels = the exact printed column header for each key, including words such as 宽, 围, 1/2 or flat. Skip recommended height and weight columns but mention them in note.
 ${blob?'The size chart is in the attached image.':'Size chart text:\n'+String(text).slice(0,6000)}`,blob);
   if(!j||!Array.isArray(j.sizes)||!j.sizes.length){msg.textContent='No size chart found in that. Try a tighter crop.';return}
   if(CATS[j.category]&&j.category!==I.cat){I.cat=j.category;I.cut=bodyFor(I.cat).pref}
-  const cols=new Set(),rows=j.sizes.map(s=>{const v={};for(const k in s)if(KEYS[k]&&isFinite(+s[k])&&+s[k]>0){v[k]=+s[k];cols.add(k)}return{s:String(s.size||'?').slice(0,12),v}});
-  I.chart={cols:Object.keys(KEYS).filter(k=>cols.has(k)),flat:{},rows};
-  for(const k in (j.flat||{}))if(KEYS[k]&&KEYS[k].c)I.chart.flat[k]=!!j.flat[k];
-  if(!Object.keys(j.flat||{}).length)autoFlat();
-  const ref=I.mode!=='body'?S.garments[I.mode]:null,sc=rows.map(r=>analyze(I,r,ref).score??-1);sel=sc.indexOf(Math.max(...sc));if(sel<0)sel=0;
-  fillItem();refresh();saveDraft();
-  msg.textContent='Read '+rows.length+' sizes. '+(j.note?String(j.note).slice(0,200)+' ':'')+'Check them under “Edit the numbers”.';
+  const rows=j.sizes.map(s=>{const v={};for(const k in s)if(KEYS[k]){const n=CHART.num(String(s[k]).replace(/\s*[-–~]\s*/,'~'));if(n!=null)v[k]=n}return{s:String(s.size||'?').slice(0,12),v}});
+  chartBlob=blob||null;if(blob)idbPut('c|'+I.id,blob);
+  useChart(CHART.build(rows,j.labels||{},j.unit==='in',[]),{unchecked:true});
+  msg.textContent='Read '+rows.length+' sizes. '+String(j.note||'').slice(0,200);
   if(!prodBlob)setActive('photo');
  }catch(e){msg.textContent='Could not read it: '+(e&&e.message||e)}
 }
@@ -783,8 +730,10 @@ function fillBody(){
   (g==='me'?`<div><label class="f" for="bSex">Model</label><select id="bSex"><option value="man"${B.sex!=='woman'?' selected':''}>Man</option><option value="woman"${B.sex==='woman'?' selected':''}>Woman</option></select></div>`:'')+
   G.f.map(([k,l,u,h])=>{const v=(B[g]||{})[k],ph=g==='outer'?(B.tee||{})[k]??'':'';return`<div><label class="f" for="b_${g}_${k}">${l}</label><div class="unit"><input id="b_${g}_${k}" data-g="${g}" data-k="${k}" inputmode="decimal" value="${v??''}" placeholder="${ph}"><em>${u}</em></div><p class="hint">${h}</p></div>`}).join('')+
   (g==='me'?'':pref(g))+'</div></div>').join('');
+ const mg=Object.assign({},FIT.MARGINS,B.margins);
+ $('#bodyCards').innerHTML+=`<div class="card"><h2>Measuring error</h2><div class="fields">`+[['body','Your tape'],['len','Shop lengths'],['circ','Shop widths, all around']].map(([k,l])=>`<div><label class="f" for="m_${k}">${l}</label><div class="unit"><input id="m_${k}" data-m="${k}" inputmode="decimal" value="${mg[k]}"><em>cm</em></div></div>`).join('')+'</div><p class="msg">A size gets "Order" only if it still fits when all of these go against you.</p></div>';
  $('#avDesc').value=B.desc||'';
- $('#avRef').textContent=B.refPhoto?'Photo of me added ✓':'Use a photo of me';
+ $('#avRef').textContent=B.refPhoto?'Photo of me added':'Use a photo of me';
 }
 function saveBody(){S.profile=B;put('profile',B)}
 
@@ -825,21 +774,33 @@ async function measureScan(name,buf){
 
 /* ---------- clothes ---------- */
 let gEdit=null;
+const RATE={tight:'Too tight',good:'Good',loose:'Too loose'};
+const zonesOf=g=>isTop(g.cat)?['chest',g.v.chest&&'belly','shoulder','length',g.v.sleeve>=40&&'sleeve'].filter(k=>k&&(k==='belly'||g.v[k])):['waist','hip','thigh','pantlen','inseam'].filter(k=>g.v[k]);
+// Stored before any rating exists, so it is an honest test of the verdicts.
+function predict(g){
+ const r=evalFit({...g,cut:bodyFor(g.cat).pref},g.v,null,Object.values(S.garments).filter(x=>x.id!==g.id)),p={};
+ for(const z of r.zones)if(z.status!=='unknown')p[z.k]=z.status==='fail'||z.look==='small'?'tight':z.look==='big'?'loose':'good';
+ return p;
+}
 function fillGForm(){
- const cat=$('#gCat').value,g=gEdit?S.garments[gEdit]:null;
- $('#gForm').innerHTML=keysFor(cat).filter(k=>k!=='hem').map(k=>{let v=g&&g.v[k]!=null?g.v[k]:'';if(v!==''&&KEYS[k].c)v=r1(v/2);
-  return`<div><label class="f" for="g_${k}">${KEYS[k].l}${KEYS[k].c?' (flat)':''}</label><div class="unit"><input id="g_${k}" data-gk="${k}" inputmode="decimal" value="${v}"><em>cm</em></div></div>`}).join('');
+ const cat=$('#gCat').value,g=gEdit?S.garments[gEdit]:null,v={};
+ if(g)for(const k in g.v)v[k]=KEYS[k]&&KEYS[k].c?r1(g.v[k]/2):g.v[k];
+ $('#gForm').innerHTML=numFields(keysFor(cat),'gk',v);
+ $('#gStretch').value=g&&g.stretch||'none';$('#gElastic').checked=!!(g&&g.elastic);$('#gElWrap').hidden=isTop(cat);
  $('#gTitle').textContent=g?'Edit '+g.name:'Add a piece';
 }
 function drawGList(){
- const gs=Object.values(S.garments);
- $('#gList').innerHTML=gs.length?gs.map(g=>`<div class="row"><div class="t"><b>${esc(g.name)}</b><small>${esc(CATS[g.cat]||g.cat)} · ${Object.entries(g.v).map(([k,v])=>esc(KEYS[k]?KEYS[k].l:k)+' '+v).join(' · ')}</small></div><button type="button" data-gedit="${esc(g.id)}">Edit</button><button type="button" class="ghost" data-gdel="${esc(g.id)}">Delete</button></div>`).join(''):'<p class="msg">Nothing yet.</p>';
+ const gs=Object.values(S.garments);let right=0,total=0,unsafe=0;
+ for(const g of gs)for(const k in g.rate||{})if(g.pred&&g.pred[k]){total++;if(g.pred[k]===g.rate[k])right++;else if(g.rate[k]==='tight')unsafe++}
+ $('#gTrust').textContent=total?`Predicted from numbers alone, before your rating: ${right} of ${total} right.`+(unsafe?` ${unsafe} felt too tight where the site expected them to fit. That now raises your minimum.`:''):'No predictions tested yet. Save a piece, then rate it.';
+ $('#gList').innerHTML=gs.length?gs.map(g=>`<div class="row"><div class="t"><b>${esc(g.name)}</b><small>${esc(CATS[g.cat]||g.cat)} · ${Object.entries(g.v).map(([k,v])=>esc(lbl(k))+' '+v).join(' · ')}</small>
+<div class="rates">${zonesOf(g).map(k=>{const now=(g.rate||{})[k],p=now&&g.pred&&g.pred[k];return`<label>${lbl(k)}<select data-rate="${k}" data-g="${esc(g.id)}"><option value="">Not rated</option>${Object.entries(RATE).map(([v,l])=>`<option value="${v}"${now===v?' selected':''}>${l}</option>`).join('')}</select>${p?(p===now?'Predicted right':'Predicted '+RATE[p].toLowerCase()):''}</label>`}).join('')}</div></div><button type="button" data-gedit="${esc(g.id)}">Edit</button><button type="button" class="ghost" data-gdel="${esc(g.id)}">Delete</button></div>`).join(''):'<p class="msg">Nothing yet.</p>';
 }
 async function drawSList(){
  const it=Object.values(S.items).sort((a,b)=>(b.updated||0)-(a.updated||0));
- $('#sList').innerHTML=it.length?it.map(x=>{const ref=x.mode&&x.mode!=='body'?S.garments[x.mode]:null,a=x.chart.rows.map(r=>analyze(x,r,ref));let bi=-1,bs=-1;a.forEach((q,i)=>{if(q.score!=null&&q.score>bs){bs=q.score;bi=i}});
+ $('#sList').innerHTML=it.length?it.map(x=>{const{all,best}=judge(x),none=!all.length?'no chart':all.every(r=>r.verdict==='no')?'no size fits':"can't tell yet";
   const link=/^https:\/\//i.test(x.url||'')?`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Shop</a>`:'';
-  return`<div class="row"><img data-thumb="${esc(x.id)}" alt="" hidden><div class="ph" data-ph="${esc(x.id)}"></div><div class="t"><b>${esc(x.name||'Untitled')}</b><small>${esc(CATS[x.cat]||x.cat)} · ${bi>=0?'best size '+esc(x.chart.rows[bi].s)+' ('+bs+'%)':'no chart'}</small></div>${link}<button type="button" data-open="${esc(x.id)}">Open</button><button type="button" class="ghost" data-sdel="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="msg">Items you save appear here.</p>';
+  return`<div class="row"><img data-thumb="${esc(x.id)}" alt="" hidden><div class="ph" data-ph="${esc(x.id)}"></div><div class="t"><b>${esc(x.name||'Untitled')}</b><small>${esc(CATS[x.cat]||x.cat)} · ${best>=0?`size ${esc(x.chart.rows[best].s)}: <span class="v-${all[best].verdict}">${VERDICT[all[best].verdict]}</span>`:none}</small></div>${link}<button type="button" data-open="${esc(x.id)}">Open</button><button type="button" class="ghost" data-sdel="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="msg">Items you save appear here.</p>';
  for(const x of it){const b=await idbGet('p|'+x.id).catch(()=>null);if(b){const im=document.querySelector(`[data-thumb="${CSS.escape(x.id)}"]`);if(im){im.src=URL.createObjectURL(b);im.hidden=false;document.querySelector(`[data-ph="${CSS.escape(x.id)}"]`).remove()}}}
 }
 
@@ -852,10 +813,10 @@ function views(){
  for(const g of['tee','outer','pants'])body.push([GROUPS[g].t,'Fit you like',(B[g]||{}).pref||'']);
  const ks=Object.keys(KEYS),clothes=[['Name','Type'].concat(ks.map(k=>KEYS[k].l+' (cm, full)'))];
  for(const g of Object.values(S.garments))clothes.push([g.name,CATS[g.cat]||g.cat].concat(ks.map(k=>g.v[k]??'')));
- const items=[['Name','Shop link','Type','Fit','Best size','Match %','All sizes','Saved']];
+ const items=[['Name','Shop link','Type','Fit','Best size','Verdict','All sizes','Saved']];
  for(const x of Object.values(S.items).sort((a,b)=>(b.updated||0)-(a.updated||0))){
-  const ref=x.mode&&x.mode!=='body'?S.garments[x.mode]:null,a=x.chart.rows.map(r=>analyze(x,r,ref));let bi=-1,bs=-1;a.forEach((q,i)=>{if(q.score!=null&&q.score>bs){bs=q.score;bi=i}});
-  items.push([x.name||'Untitled',x.url||'',CATS[x.cat]||x.cat,x.cut,bi>=0?x.chart.rows[bi].s:'',bi>=0?bs:'',x.chart.rows.map((r,i)=>r.s+' '+(a[i].score??'–')+'%').join(', '),x.updated?new Date(x.updated).toLocaleString():''])}
+  const{all,best}=judge(x);
+  items.push([x.name||'Untitled',x.url||'',CATS[x.cat]||x.cat,x.cut,best>=0?x.chart.rows[best].s:'',best>=0?VERDICT[all[best].verdict]:'',x.chart.rows.map((r,i)=>r.s+' '+VERDICT[all[i].verdict]).join(', '),x.updated?new Date(x.updated).toLocaleString():''])}
  const sq=t=>t.map(r=>r.map(cell));return{Body:sq(body),Clothes:sq(clothes),Items:sq(items)};
 }
 async function sheetSync(manual){
@@ -871,7 +832,7 @@ async function sheetSync(manual){
    const cur=d.id==='profile'?B:d.id.startsWith('g_')?S.garments[d.id.slice(2)]:d.id.startsWith('i_')?S.items[d.id.slice(2)]:null;
    if(d.updated<=Math.max(cur&&cur.updated||0,S.tomb[d.id]||0))continue;changed=true;
    if(v.deleted){S.tomb[d.id]=d.updated;if(d.id.startsWith('g_'))delete S.garments[d.id.slice(2)];if(d.id.startsWith('i_'))delete S.items[d.id.slice(2)];continue}
-   if(d.id==='profile'){B=migrate(v);S.profile=B}else if(d.id.startsWith('g_'))S.garments[d.id.slice(2)]=v;else S.items[d.id.slice(2)]=v}
+   if(d.id==='profile'){B=migrate(v);S.profile=B}else if(d.id.startsWith('g_'))S.garments[d.id.slice(2)]=v;else S.items[d.id.slice(2)]=normItem(v)}
   if(changed){save();rerender();sheetBusy=false;await sheetSync()}
   $('#sync').textContent='Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});if(manual)m.textContent='Synced.';
  }catch(e){$('#sync').textContent='Not synced';m.textContent='Sync failed: '+(e&&e.message||e)+'. Check the URL, the secret and that access is set to Anyone.'}
@@ -881,45 +842,49 @@ async function sheetSync(manual){
 /* ---------- routing ---------- */
 const VIEWS=['check','body','clothes','saved','settings'];
 function cur(){const v=(location.hash||'#check').slice(1);return VIEWS.includes(v)?v:'check'}
-function rerender(){const v=cur();if(v==='body')fillBody();if(v==='clothes'){fillGForm();drawGList()}if(v==='saved')drawSList();if(v==='check'){if(!tabPicked&&tab)tab=avatar&&gKey()?'photo':'sketch';fillItem();refresh();if(tab)setTab(tab)}}
+function rerender(){const v=cur();if(v==='body')fillBody();if(v==='clothes'){fillGForm();drawGList()}if(v==='saved')drawSList();if(v==='check'){fillItem();refresh();setTab(tab)}}
 function route(){const v=cur();document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0);rerender()}
 
 /* ---------- events: check ---------- */
 $('#check').addEventListener('input',e=>{const t=e.target;
  if(t.id==='iName')I.name=t.value;else if(t.id==='iUrl')I.url=t.value.trim();
  else if(t.dataset.s!=null){I.chart.rows[+t.dataset.s].s=t.value;refresh();chartZone()}
- else if(t.dataset.r!=null){const v=t.value.replace(',','.');I.chart.rows[+t.dataset.r].v[t.dataset.k]=v===''?null:+v;refresh()}
+ else if(t.dataset.r!=null){I.chart.rows[+t.dataset.r].v[t.dataset.k]=CHART.num(t.value.replace(',','.').replace(/\s*[-–~]\s*/,'~'));refresh()}
+ else if(t.dataset.qc){const row=I.chart.rows[sel];if(!row)return;if(!I.qc||I.qc.s!==row.s)I.qc={s:row.s,v:{}};I.qc.v[t.dataset.qc]=parseFloat(t.value.replace(',','.'))||null;updateQc()}
  else return;saveDraft()});
 $('#check').addEventListener('change',e=>{const t=e.target;
- if(t.id==='iCat'){const was=isTop(I.cat);I.cat=t.value;I.cut=bodyFor(I.cat).pref;if(was!==isTop(I.cat)){I.chart={cols:isTop(I.cat)?['length','chest','shoulder','sleeve']:['waist','hip','thigh','pantlen','opening'],flat:{},rows:[]}}fillItem()}
- else if(t.id==='iCut')I.cut=t.value;else if(t.id==='iElastic')I.elastic=t.checked;else if(t.id==='iMode')I.mode=t.value;
- else if(t.dataset.col!=null){const i=+t.dataset.col,old=I.chart.cols[i];I.chart.cols[i]=t.value;I.chart.rows.forEach(r=>{r.v[t.value]=r.v[old];delete r.v[old]});drawChart()}
- else if(t.dataset.flat)I.chart.flat[t.dataset.flat]=t.checked;
+ if(t.id==='iCat'){const was=isTop(I.cat);I.cat=t.value;I.cut=bodyFor(I.cat).pref;if(was!==isTop(I.cat)){I.chart={cols:isTop(I.cat)?['length','chest','shoulder','sleeve']:['waist','hip','thigh','pantlen','opening'],flat:{},rows:[],v2:true}}fillItem()}
+ else if(t.id==='iCut')I.cut=t.value;else if(t.id==='iStretch')I.stretch=t.value;else if(t.id==='iElastic'){I.elastic=t.checked;drawQc()}
+ else if(t.dataset.col!=null){const i=+t.dataset.col,old=I.chart.cols[i];I.chart.cols[i]=t.value;delete I.chart.flat[t.value];I.chart.rows.forEach(r=>{r.v[t.value]=r.v[old];delete r.v[old]});drawChart()}
+ else if(t.dataset.flat)I.chart.flat[t.dataset.flat]=t.value===''?null:t.value==='1';
  else if(t.id==='fChart'){const f=t.files[0];t.value='';if(f)readChart(f);return}
  else if(t.id==='fPhoto'){const f=t.files[0];t.value='';if(f)setProduct(f);return}
  else return;refresh();saveDraft()});
 $('#check').addEventListener('click',e=>{const t=e.target.closest('button,[data-size],.drop');if(!t)return;
  if(t.classList.contains('drop')){const z=t.id==='zChart'?'chart':'photo';if(active===z)$(z==='chart'?'#fChart':'#fPhoto').click();else setActive(z);return}
- if(t.dataset.size!=null){sel=+t.dataset.size;refresh();return}
- if(t.dataset.tab){tabPicked=true;setTab(t.dataset.tab);return}
+ if(t.dataset.size!=null){sel=+t.dataset.size;drawQc();refresh();return}
+ if(t.dataset.setflat){I.chart.flat[t.dataset.setflat]=t.dataset.v==='1';drawChart();refresh();saveDraft();return}
+ if(t.dataset.tab){setTab(t.dataset.tab);return}
  if(t.dataset.del!=null){I.chart.rows.splice(+t.dataset.del,1);drawChart();chartZone();refresh();saveDraft();return}
  switch(t.id){
   case'addRow':{const last=I.chart.rows[I.chart.rows.length-1];I.chart.rows.push({s:'',v:last?{...last.v}:{}});drawChart();refresh();saveDraft();break}
-  case'addCol':{const k=keysFor(I.cat).find(k=>!I.chart.cols.includes(k));if(k){I.chart.cols.push(k);drawChart()}break}
-  case'readText':{const tx=$('#paste').value;if(parseText(tx)){sel=0;fillItem();refresh();saveDraft();$('#readMsg').textContent='Read '+I.chart.rows.length+' sizes.'}else readChart(null,tx);break}
+  case'addCol':{const k=keysFor(I.cat).find(k=>!I.chart.cols.includes(k));if(k){I.chart.cols.push(k);drawChart();saveDraft()}break}
+  case'readText':readText($('#paste').value);break;
+  case'chartOk':delete I.chart.unchecked;refresh();saveDraft();break;
+  case'sellerCopy':navigator.clipboard.writeText($('#sellerText').textContent).then(()=>{t.textContent='Copied';setTimeout(()=>t.textContent='Copy message',1500)},()=>{t.textContent='Select the text and copy it'});break;
   case'goRender':doRender(false);break;case'rerender':case'tryAgain':doRender(true);break;
   case'apPrompt':copyPrompt(renderPrompt(I.chart.rows[sel]),t);break;
   case'apModel':copyImg(avatar.img,t);break;
   case'apProd':copyImg(prodBlob,t);break;
   case'apApi':setApp(false);break;case'apUse':setApp(true);break;
   case'saveItem':{S.items[I.id]=clone(I);put('i_'+I.id,S.items[I.id]);saveDraft();$('#saveMsg').textContent='Saved.';setTimeout(()=>$('#saveMsg').textContent='',2000);break}
-  case'newItem':{I=blankItem();sel=0;prodBlob=null;$('#paste').value='';$('#readMsg').textContent='';setActive('chart');fillItem();photoZone();refresh();saveDraft();break}
+  case'newItem':{I=blankItem();sel=0;prodBlob=chartBlob=null;$('#paste').value='';$('#readMsg').textContent='';setActive('chart');fillItem();photoZone();refresh();saveDraft();break}
  }});
 $('#sizes').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.size!=null)e.target.click()});
 document.addEventListener('paste',e=>{
  if(cur()!=='check')return;const items=[...(e.clipboardData&&e.clipboardData.items||[])],f=items.find(i=>i.type.startsWith('image/'));
  const inField=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
- if(!f){if(inField)return;const tx=e.clipboardData.getData('text');if(tx&&active==='chart'){e.preventDefault();$('#paste').value=tx;if(parseText(tx)){sel=0;fillItem();refresh();saveDraft();$('#readMsg').textContent='Read '+I.chart.rows.length+' sizes.'}else readChart(null,tx)}return}
+ if(!f){if(inField)return;const tx=e.clipboardData.getData('text');if(tx&&active==='chart'){e.preventDefault();$('#paste').value=tx;readText(tx)}return}
  e.preventDefault();const b=f.getAsFile();
  if(active==='render'&&I.chart.rows[sel]&&avatar){const row=I.chart.rows[sel];blobToUrl(b).then(async u=>{await idbPut(renderKey(row),u);setTab('photo');showRender(u)});return}
  if(active==='photo')setProduct(b);else readChart(b)});
@@ -930,6 +895,7 @@ for(const id of['zChart','zPhoto']){const z=$('#'+id);z.addEventListener('dragov
 /* ---------- events: body ---------- */
 $('#body').addEventListener('input',e=>{const t=e.target;
  if(t.dataset.g){const v=t.value.replace(',','.');(B[t.dataset.g]=B[t.dataset.g]||{})[t.dataset.k]=v===''?null:+v;saveBody();if(t.dataset.g==='tee')fillOuterPh()}
+ else if(t.dataset.m){const v=parseFloat(t.value.replace(',','.'));if(v>=0){(B.margins=B.margins||{})[t.dataset.m]=v;saveBody()}}
  else if(t.id==='avDesc'){B.desc=t.value;saveBody()}});
 function fillOuterPh(){for(const k of['chest','shoulder','arm']){const i=$('#b_outer_'+k);if(i)i.placeholder=(B.tee||{})[k]??''}}
 $('#body').addEventListener('change',e=>{const t=e.target;
@@ -949,13 +915,16 @@ $('#gCat').addEventListener('change',fillGForm);
 $('#gNew').addEventListener('click',()=>{gEdit=null;$('#gName').value='';fillGForm()});
 $('#gSave').addEventListener('click',()=>{const name=$('#gName').value.trim();if(!name){$('#gMsg').textContent='Give it a name first.';return}
  const v={};document.querySelectorAll('[data-gk]').forEach(i=>{const n=parseFloat(i.value.replace(',','.'));if(isFinite(n)&&n>0)v[i.dataset.gk]=KEYS[i.dataset.gk].c?n*2:n});
- const id=gEdit||uid();S.garments[id]={id,name,cat:$('#gCat').value,v};put('g_'+id,S.garments[id]);gEdit=null;$('#gName').value='';fillGForm();drawGList();$('#gMsg').textContent='Saved.'});
+ const id=gEdit||uid();const old=S.garments[id],g={id,name,cat:$('#gCat').value,v,stretch:$('#gStretch').value,elastic:$('#gElastic').checked,rate:old&&old.rate||{}};
+ g.pred=Object.keys(g.rate).length?old.pred:predict(g);S.garments[id]=g;put('g_'+id,S.garments[id]);gEdit=null;$('#gName').value='';fillGForm();drawGList();$('#gMsg').textContent='Saved. Now rate how it fits in the list.'});
+$('#gList').addEventListener('change',e=>{const t=e.target,g=S.garments[t.dataset.g];if(!g)return;
+ if(!g.pred)g.pred=predict(g);g.rate=g.rate||{};if(t.value)g.rate[t.dataset.rate]=t.value;else delete g.rate[t.dataset.rate];put('g_'+g.id,g);drawGList()});
 $('#gList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.gdel){delete S.garments[t.dataset.gdel];put('g_'+t.dataset.gdel,null);drawGList()}
  if(t.dataset.gedit){gEdit=t.dataset.gedit;const g=S.garments[gEdit];$('#gName').value=g.name;$('#gCat').value=g.cat;fillGForm()}});
 $('#sList').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.sdel){delete S.items[t.dataset.sdel];put('i_'+t.dataset.sdel,null);idbPut('p|'+t.dataset.sdel,null);drawSList()}
- if(t.dataset.open){I=clone(S.items[t.dataset.open]);if(!I.mode||I.mode==='ref')I.mode='body';sel=0;prodBlob=await idbGet('p|'+I.id).catch(()=>null);saveDraft();photoZone();location.hash='check'}});
+ if(t.dataset.sdel){delete S.items[t.dataset.sdel];put('i_'+t.dataset.sdel,null);idbPut('p|'+t.dataset.sdel,null);idbPut('c|'+t.dataset.sdel,null);drawSList()}
+ if(t.dataset.open){I=clone(S.items[t.dataset.open]);sel=Math.max(0,judge(I).best);prodBlob=await idbGet('p|'+I.id).catch(()=>null);chartBlob=await idbGet('c|'+I.id).catch(()=>null);saveDraft();photoZone();location.hash='check'}});
 
 /* ---------- events: settings ---------- */
 function fillCfg(){$('#cKey').value=cfg.key||'';$('#cKey').placeholder=makra().key?'Using the key from Makra':'AIza…';$('#cModel').value=cfg.model||'';$('#cModel').placeholder=gModel();
@@ -971,12 +940,12 @@ $('#cSync').addEventListener('click',()=>{saveCfg();if(!cfg.sheetUrl){$('#sMsg')
 $('#cCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#gsCode').textContent);$('#cCopy').textContent='Copied'}catch(e){$('#cCopy').textContent='Select the code and copy it'}});
 $('#bkCopy').addEventListener('click',async()=>{const t=JSON.stringify({fitcheck:2,profile:B,garments:S.garments,items:S.items});try{await navigator.clipboard.writeText(t);$('#bkMsg').textContent='Backup copied.'}catch(e){$('#bkIn').value=t;$('#bkIn').select();$('#bkMsg').textContent='Copy the text in the box.'}});
 $('#bkLoad').addEventListener('click',()=>{try{const o=JSON.parse($('#bkIn').value);if(!o.fitcheck)throw 0;if(o.profile){B=migrate(o.profile);saveBody()}
- for(const k in o.garments||{}){S.garments[k]=o.garments[k];put('g_'+k,S.garments[k])}for(const k in o.items||{}){S.items[k]=o.items[k];put('i_'+k,S.items[k])}$('#bkMsg').textContent='Restored.'}catch(e){$('#bkMsg').textContent='That is not a Fit check backup.'}});
+ for(const k in o.garments||{}){S.garments[k]=o.garments[k];put('g_'+k,S.garments[k])}for(const k in o.items||{}){S.items[k]=normItem(o.items[k]);put('i_'+k,S.items[k])}$('#bkMsg').textContent='Restored.'}catch(e){$('#bkMsg').textContent='That is not a Fit check backup.'}});
 addEventListener('hashchange',route);
 
 /* ---------- start ---------- */
 fillCfg();route();
-(async()=>{try{avatar=await idbGet('avatar');showAvatar();prodBlob=await idbGet('p|'+I.id);photoZone();setTab(avatar&&gKey()?'photo':'sketch')}catch(e){setTab('sketch')}})();
+(async()=>{try{avatar=await idbGet('avatar');showAvatar();prodBlob=await idbGet('p|'+I.id);photoZone();chartBlob=await idbGet('c|'+I.id);if(cur()==='check')refresh()}catch(e){saveFailed()}})();
 sheetSync();
 }
 </script>
