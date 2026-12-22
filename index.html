@@ -11,7 +11,7 @@
 <link rel="icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header>
@@ -23,7 +23,7 @@
 <a href="#body" data-v="body">My body <i id="nBody" role="img" aria-label="measurements missing" title="Measurements missing" hidden></i></a>
 </nav>
 <span id="sync" role="status"></span>
-<a class="btn gear" href="#settings" data-v="settings" aria-label="Settings" title="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a>
+<a class="btn gear" href="#settings" data-v="settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Settings</a>
 </header>
 
 <main>
@@ -77,7 +77,7 @@
 
 <div class="answer">
 <div class="body" id="answer">
-<div aria-live="polite"><h1 id="vSize"></h1><p id="vText"></p><p class="note" id="beltNote" style="margin-top:8px" hidden>Uses your belly as your pants waist. If you wear pants lower, <a href="#body">add your pants waist</a>.</p></div>
+<div aria-live="polite"><h1 id="vSize"></h1><p id="vText"></p><p class="note" id="beltNote" style="margin-top:8px" hidden>Uses your belly as your pants waist. If you wear pants lower, <a href="#body">add your pants waist</a>.</p><p class="note" id="outerNote" style="margin-top:8px" hidden></p></div>
 <div id="start"></div>
 <div id="chartAsk"></div>
 <div class="sizes" id="sizes" role="group" aria-label="Sizes"></div>
@@ -243,10 +243,10 @@ function reply(o) {
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script src="fit.js?v=4"></script>
-<script src="chart.js?v=4"></script>
-<script src="body.js?v=4"></script>
-<script src="view3d.js?v=4"></script>
+<script src="fit.js?v=5"></script>
+<script src="chart.js?v=5"></script>
+<script src="body.js?v=5"></script>
+<script src="view3d.js?v=5"></script>
 <script>
 {
 const{KEYS,keysFor,mid}=CHART,{isTop,CUTS}=FIT;
@@ -618,13 +618,18 @@ function refresh(){
  $('#detail').hidden=!row;$('#detail').innerHTML=row?r.zones.map(z=>`<div><i class="dot" style="background:${colour(z)}"></i><span>${lbl(z.k)}</span>${esc(zoneText(z))}</div>`).join(''):'';
  $('#vTrust').textContent=row&&r.verdict!=='unknown'?trust(r):'';
  const ask=row?sellerMessage(I,row,r):'';$('#sellerText').textContent=ask;$('#seller').hidden=!ask||asked;$('#qcBox').hidden=!row;
- drawTarget(all);const auto=autoNote();$('#beltNote').hidden=!row||isTop(I.cat)||bodyFor(I.cat).belt>0;
+ drawTarget(all);const auto=autoNote();$('#beltNote').hidden=!row||isTop(I.cat)||bodyFor(I.cat).belt>0;drawOuterNote(row);
  $('#chartNotes').innerHTML=(auto?`<p class="msg">${esc(auto)}</p>`:'')+[...(I.chart.notes||[]),...CHART.warnings(I.chart)].map(w=>`<p class="note">${esc(w)}</p>`).join('');
  $('#start').innerHTML=row?'':startSteps(lost);
  $('#foot').innerHTML=asked?'':!row?(lost.length?'<a class="btn pri big" href="#body">Add my measurements</a>':'<button type="button" class="pri big" data-act="paste">Paste size chart</button>'):
   (noBody?'<a class="btn pri big" href="#body">Add my measurements</a>':ask?'<button type="button" class="pri big" data-act="seller">Copy message to seller</button>':'<button type="button" class="pri big" data-act="new">Check another item</button>')+'<small>Saved automatically</small>';
  $('#foot').hidden=asked;
  updateQc();clearTimeout(drawT);drawT=setTimeout(drawTab,60);
+}
+// Hoodies and jackets can have their own body numbers. Say so whenever a verdict uses them.
+function drawOuterNote(row){
+ const o=B.outer||{},own=['chest','shoulder','arm'].filter(k=>o[k]>0&&o[k]!==(B.tee||{})[k]),show=!!row&&grpOf(I.cat)==='outer'&&own.length>0;$('#outerNote').hidden=!show;if(!show)return;
+ $('#outerNote').innerHTML=(own.some(outerOdd)?'This verdict may be wrong. It uses':'Uses')+' separate body numbers for hoodies and jackets: '+own.map(k=>BODY_L[k]+' '+o[k]+((B.tee||{})[k]>0?' instead of '+B.tee[k]:'')).join(', ')+'. <a href="#body">Change them</a> or <button type="button" class="ghost" data-act="outerClear">Use my normal numbers</button>';
 }
 function startSteps(lost){
  if(cfg.skipStart||(!lost.length&&Object.keys(S.garments).length))return'';
@@ -736,8 +741,12 @@ async function copyText(t,btn){const was=btn.textContent;try{await navigator.cli
 
 /* ---------- body view ---------- */
 const BODY_R={height:[130,220],weight:[35,220],chest:[65,170],shoulder:[30,65],arm:[42,85],waist:[48,170],hip:[65,170],thigh:[32,100],inseam:[50,110],belt:[48,170]};
+// A T-shirt underneath adds a few cm. Anything further from the normal number is most likely a mistake.
+const OUTER_GAP={chest:[-2,8],shoulder:[-4,4],arm:[-4,4]};
+function outerOdd(k){const v=(B.outer||{})[k],t=(B.tee||{})[k],[lo,hi]=OUTER_GAP[k];return v>0&&t>0&&(v-t<lo||v-t>hi)}
 function oddBody(g,k){
- const v=(B[g]||{})[k],[lo,hi]=BODY_R[k],inch=r1(v*2.54);if(!(v>0)||v>=lo&&v<=hi)return'';
+ const v=(B[g]||{})[k],[lo,hi]=BODY_R[k],inch=r1(v*2.54);if(g==='outer'&&(!(v>0)||v>=lo&&v<=hi)&&outerOdd(k))return`Far from your normal ${B.tee[k]} cm.<button type="button" data-clear="${k}">Use ${B.tee[k]} cm</button>`;
+ if(!(v>0)||v>=lo&&v<=hi)return'';
  return k!=='weight'&&inch>=lo&&inch<=hi?`${v} cm looks like inches.<button type="button" data-fix="${g}.${k}" data-v="${inch}">Use ${inch} cm</button>`:'That looks wrong. Check the number.';
 }
 const cutSeg=g=>`<div class="seg" role="group" aria-label="${GROUPS[g].t}">${CUTS.map(c=>`<button type="button" data-pref="${g}" data-o="${c}" aria-pressed="${(B[g]||{}).pref===c}">${c[0].toUpperCase()+c.slice(1)}</button>`).join('')}</div>`;
@@ -748,6 +757,7 @@ function fillBody(){
  const mg=Object.assign({},FIT.MARGINS,B.margins);
  $('#bodyMore').innerHTML='<h2>For hoodies and jackets</h2><p class="msg">Leave empty to use the numbers above.</p>'+GROUPS.outer.f.map(row('outer')).join('')+
   '<h2>Measuring error</h2><p class="msg">A size gets "Order" only if it still fits when all of these go against you.</p>'+[['body','Your tape'],['len','Shop lengths'],['circ','Shop widths, all around']].map(([k,l])=>`<div class="mrow"><label for="m_${k}">${l}</label><div class="unit"><input id="m_${k}" data-m="${k}" inputmode="decimal" value="${mg[k]}"><em>cm</em></div></div>`).join('');
+ if(Object.keys(OUTER_GAP).some(outerOdd))$('#bodyAdv').open=true;
  drawBody();
 }
 let tapeAt=null,bodyT=null;
@@ -927,6 +937,7 @@ $('#check').addEventListener('click',async e=>{const t=e.target.closest('button'
  if(t.dataset.tab){$('#views').open=false;setTab(t.dataset.tab);return}
  if(t.dataset.del!=null){const i=+t.dataset.del,row=I.chart.rows[i],it=I;I.chart.rows.splice(i,1);CHART.settle(I.chart);raw='';pickBest();fillItem();refresh();saveDraft();toast('Removed size '+row.s,'Undo',()=>{if(I!==it)return;I.chart.rows.splice(i,0,row);CHART.settle(I.chart);pickBest();fillItem();refresh();saveDraft()});return}
  switch(t.dataset.act||t.id){
+  case'outerClear':for(const k in OUTER_GAP)B.outer[k]=null;saveBody();pickBest();refresh();break;
   case'addRow':case'typeChart':{const last=I.chart.rows[I.chart.rows.length-1];I.chart.rows.push({s:last?'':'M',v:last?{...last.v}:{}});raw='';fillItem();refresh();saveDraft();document.querySelector(`[data-s="${I.chart.rows.length-1}"]`).select();break}
   case'addCol':{const k=keysFor(I.cat).find(k=>!I.chart.cols.includes(k));if(k){I.chart.cols.push(k);drawChart();saveDraft()}break}
   case'paste':case'pasteBtn':pasteButton();break;
@@ -964,12 +975,13 @@ $('#body').addEventListener('input',e=>{const t=e.target;
  else if(t.dataset.m){const v=parseFloat(t.value.replace(',','.'));if(v>=0){(B.margins=B.margins||{})[t.dataset.m]=v;saveBody()}}});
 function fillOuterPh(){for(const k of['chest','shoulder','arm']){const i=$('#b_outer_'+k);if(i)i.placeholder=(B.tee||{})[k]??''}}
 $('#body').addEventListener('change',e=>{const t=e.target;
- if(t.dataset.g){const p=document.querySelector(`[data-odd="${t.dataset.g}.${t.dataset.k}"]`);p.innerHTML=oddBody(t.dataset.g,t.dataset.k);p.hidden=!p.innerHTML}
+ if(t.dataset.g){for(const g of t.dataset.g==='tee'?['tee','outer']:[t.dataset.g]){const p=document.querySelector(`[data-odd="${g}.${t.dataset.k}"]`);p.innerHTML=oddBody(g,t.dataset.k);p.hidden=!p.innerHTML}}
  else if(t.id==='scanFile'){const f=t.files[0];t.value='';if(f)f.arrayBuffer().then(b=>measureScan(f.name,b))}});
 $('#body').addEventListener('focusin',e=>{const t=e.target,at=t.dataset.g&&t.dataset.k!=='weight'?[t.dataset.g,t.dataset.k]:null;if(String(at)!==String(tapeAt)){tapeAt=at;drawBody()}});
 $('#body').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.turn){(await viewer('#canvasB')).turn(+t.dataset.turn);return}
  if(t.id==='scanPick'){$('#scanFile').click();return}
+ if(t.dataset.clear){B.outer[t.dataset.clear]=null;saveBody();fillBody();return}
  if(t.dataset.fix){const[g,k]=t.dataset.fix.split('.');B[g][k]=+t.dataset.v;saveBody();fillBody();return}
  if(t.dataset.pref){(B[t.dataset.pref]=B[t.dataset.pref]||{}).pref=t.dataset.o;saveBody()}
  else if(t.dataset.sex){B.sex=t.dataset.sex;saveBody();drawBody()}
