@@ -11,7 +11,7 @@
 <link rel="icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -59,16 +59,16 @@
 <div class="seg" role="group" aria-label="Turn the body" id="turns"><button type="button" data-turn="0">Front</button><button type="button" data-turn="1.57">Side</button><button type="button" data-turn="3.14">Back</button></div>
 <label class="check1" id="manyWrap"><input type="checkbox" id="allSizes"> Compare sizes</label>
 <label class="check1" id="ghostWrap" hidden><input type="checkbox" id="ghost"> <span id="ghostName"></span></label>
+<button type="button" class="pri" data-tab="photo" id="toPhoto">See it on me</button>
 <button type="button" data-tab="body3d" id="back3d" hidden>Back to 3D body</button>
 <button type="button" id="rerender" hidden>Render again</button>
 <details class="menu" id="views"><summary>Other views</summary><div>
-<button type="button" data-tab="sketch">Flat drawing<small>The garment with every measurement written on it</small></button>
-<button type="button" data-tab="photo">Style preview<small>An AI picture for looks only. It doesn't show the real fit.</small></button></div></details>
+<button type="button" data-tab="sketch">Flat drawing<small>The garment with every measurement written on it</small></button></div></details>
 </div>
 <div class="view">
 <canvas id="canvas3d" aria-label="3D body wearing the garment at its measured size"></canvas>
 <svg id="sketch" hidden aria-label="Flat drawing of the garment with its measurements"></svg>
-<div id="photoView" style="display:none"><img id="render" alt="AI style preview, not a fit check" hidden><div class="empty" id="renderEmpty"></div></div>
+<div id="photoView" style="display:none"><img id="render" alt="You wearing the item" hidden><div class="empty" id="renderEmpty"></div></div>
 <div class="busy" id="busy" hidden><div class="spin"></div><span id="busyT">Rendering…</span></div>
 </div>
 <p class="cap" id="figs"></p>
@@ -127,7 +127,7 @@
 <div class="grid" style="align-items:start">
 <div class="card stack">
 <h2>Gemini</h2>
-<p class="msg">Reads size chart pictures and makes style previews. It never decides whether something fits. Your key from Google AI Studio is saved only in this browser. If Makra has a key here, it's used automatically.</p>
+<p class="msg">Reads size chart pictures and puts clothes on your picture. It never decides whether something fits. Your key from Google AI Studio is saved only in this browser. If Makra has a key here, it's used automatically.</p>
 <div><label class="f" for="cKey">API key</label><input type="password" id="cKey" autocomplete="off"></div>
 <div class="two"><div><label class="f" for="cModel">Text model</label><input id="cModel"></div><div><label class="f" for="cImg">Image model</label><select id="cImg"><option value="">Automatic</option></select></div></div>
 <div class="acts"><button type="button" class="pri" id="cSave">Save</button><button type="button" id="cModels">Load my models</button></div>
@@ -223,30 +223,37 @@ function reply(o) {
 </div></dialog>
 
 <dialog id="avDlg" aria-labelledby="avTitle"><div class="stack">
-<div class="head"><h2 id="avTitle">Person for the style preview</h2><button type="button" class="ghost" data-close>Close</button></div>
-<p class="msg">Gemini makes a realistic person with your measurements, once. It's for looks only.</p>
-<div id="avPic"><span id="avEmpty" style="padding:20px">No picture yet</span><img id="avImg" alt="Your AI model" hidden><div class="busy" id="avBusy" hidden><div class="spin"></div><span>Creating…</span></div></div>
-<div><label class="f" for="avDesc">Looks (optional)</label><input id="avDesc" placeholder="Short dark hair, light skin, 25 years old"></div>
-<div class="acts"><button type="button" class="pri" id="avGo">Create</button><button type="button" id="avRef">Use a photo of me</button><input type="file" id="avRefF" accept="image/*" hidden></div>
+<div class="head"><h2 id="avTitle">My picture</h2><button type="button" class="ghost" data-close>Close</button></div>
+<p class="msg">Full body from the front, head to feet, on a plain background, in a close-fitting T-shirt and shorts. If it shows several views, the front one is used.</p>
+<div id="avPic"><span id="avEmpty" style="padding:20px">Drop your picture here, or press Ctrl V</span><img id="avImg" alt="Your picture" hidden><i id="avTopL" hidden></i><i id="avHeelL" hidden></i><div class="busy" id="avBusy" hidden><div class="spin"></div><span>Creating…</span></div></div>
+<div class="acts"><button type="button" class="pri" id="avUp">Upload my picture</button><button type="button" class="ghost" id="avDel" hidden>Delete it</button><input type="file" id="avUpF" accept="image/*" hidden></div>
+<div id="avLines" class="two" hidden><div><label class="f" for="avTop">Top of your head</label><input type="range" id="avTop" min="0" max="1000"></div><div><label class="f" for="avHeel">Your heels</label><input type="range" id="avHeel" min="0" max="1000"></div></div>
+<p class="msg" id="avHint" hidden>Move the two lines onto the top of your head and your heels. They set the scale for every size.</p>
 <p class="msg" id="avMsg" role="status"></p>
+<p class="msg">Only you can see it. It's saved in this browser and isn't in the backup or Google Sheet. Google gets it only when you make a preview.</p>
+<details><summary>No good picture? Make one with Gemini</summary><div class="stack" style="margin-top:12px">
+<div><label class="f" for="avDesc">Looks (optional)</label><input id="avDesc" placeholder="Short dark hair, light skin, 25 years old"></div>
+<div class="acts"><button type="button" id="avGo">Create</button><button type="button" id="avRef">Add a photo of me</button><input type="file" id="avRefF" accept="image/*" hidden></div>
 <div id="avApp" class="appbox" hidden>
 <b>Make it in the Gemini app</b>
 <ol>
 <li><button type="button" id="avCopyP">Copy prompt and open Gemini</button></li>
-<li id="avRefStep"><button type="button" id="avCopyRef">Copy my photo</button> then paste it into Gemini too.</li>
-<li>Paste the prompt, send it, and wait for the picture.</li>
-<li>Right-click the picture, choose <b>Copy image</b>, come back here and press <kbd>Ctrl</kbd> <kbd>V</kbd>.</li>
+<li>Attach your own photos from the front and the side, and a selfie.</li>
+<li id="avRefStep"><button type="button" id="avCopyRef">Copy my photo</button> and paste it into Gemini too.</li>
+<li>Send it, then upload the picture here.</li>
 </ol>
 <button type="button" id="avUseApi">Use the API key instead</button>
 </div>
 <button type="button" class="ghost" id="avUseApp" hidden>Use the Gemini app instead</button>
+</div></details>
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script src="fit.js?v=5"></script>
-<script src="chart.js?v=5"></script>
-<script src="body.js?v=5"></script>
-<script src="view3d.js?v=5"></script>
+<script src="fit.js?v=6"></script>
+<script src="chart.js?v=6"></script>
+<script src="body.js?v=6"></script>
+<script src="view3d.js?v=6"></script>
+<script src="tryon.js?v=6"></script>
 <script>
 {
 const{KEYS,keysFor,mid}=CHART,{isTop,CUTS}=FIT;
@@ -287,6 +294,8 @@ function put(id,obj){if(id!=='draft'){if(obj){obj.updated=Date.now();delete S.to
 const IDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('fitcheck',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function idbPut(k,v){const d=await IDB();return new Promise(ok=>{const t=d.transaction('f','readwrite');v==null?t.objectStore('f').delete(k):t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=t.onabort=()=>{saveFailed();ok()}})}
 async function idbGet(k){const d=await IDB();return new Promise(ok=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}
+// Finished previews show the person, so they go when the picture is changed or deleted.
+async function dropPreviews(){const d=await IDB();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite'),o=t.objectStore('f');for(const k of['t|','r|'])o.delete(IDBKeyRange.bound(k,k+'\uffff'));t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}
 function parseScan(name,buf){
  const ext=name.split('.').pop().toLowerCase();
  return new Promise((ok,no)=>{
@@ -447,11 +456,12 @@ function buildWords(){
 }
 function avatarPrompt(hasRef){
  const bw=buildWords();
- return `Create a photorealistic full-body studio photo of one adult ${B.sex==='woman'?'woman':'man'}, front view, standing straight in a relaxed pose with arms slightly away from the body, feet hip-width apart, neutral friendly expression. Plain light grey seamless studio background, soft even light. The whole body from head to shoes is visible with a little space around it. Vertical 3:4 portrait framing.
-Body: ${bw.txt}. Overall build: ${bw.build}.${bw.belly} The proportions must look like a real person with exactly these measurements; do not idealise or slim the body.
-Clothing: a plain fitted heather-grey crew-neck T-shirt, fitted black shorts above the knee, plain white sneakers.
-${B.desc?'Appearance: '+B.desc+'.':''}${hasRef?' Use the attached photo only as a reference for the face, hair and skin tone; the body must follow the measurements above.':''}
-No text, no logos, no watermark.`;
+ return `Create a photorealistic full-body studio photo of one adult ${B.sex==='woman'?'woman':'man'}, front view only, one person, one view. Standing straight and relaxed, arms hanging slightly away from the body, feet hip-width apart, barefoot, neutral expression. Plain light grey seamless studio background, soft even light. The whole body from head to feet is visible with a little space around it. Vertical 3:4 framing.
+${hasRef||cfg.useApp||!gKey()?'If photos are attached, it must be recognisably the same person: copy the face, hair, skin, tattoos and real body shape from them. Do not beautify.':''}
+Body: ${bw.txt}. Overall build: ${bw.build}.${bw.belly} Do NOT make the body slimmer, more muscular or more idealised than these measurements${hasRef?' and the photo':''}. If unsure, choose the heavier option.
+Clothing: a plain close-fitting grey crew-neck T-shirt and plain black shorts above the knee.
+${B.desc?'Appearance: '+B.desc+'.':''}
+Real skin and hair. It must not look like a video game character or a mannequin. No text, no logos, no watermark.`;
 }
 const quotaErr=e=>/quota|RESOURCE_EXHAUSTED|limit: 0|billing/i.test(String(e&&e.message||e));
 function errText(e){return quotaErr(e)?"Your API key can't make pictures: Google gives free API keys an image limit of 0, and Google AI Plus or Pro covers the Gemini app, not the API. Use the Gemini app instead, or turn on billing for this key in Google AI Studio (a few cents per picture).":String(e&&e.message||e).slice(0,300)}
@@ -462,7 +472,27 @@ async function toPng(src){const u=typeof src==='string'?src:URL.createObjectURL(
 async function copyImg(src,btn){try{const b=await toPng(src);await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);if(btn)btn.textContent='Copied'}catch(e){if(btn)btn.textContent='Could not copy'}}
 async function copyPrompt(t,btn){try{await navigator.clipboard.writeText(t);if(btn)btn.textContent='Copied'}catch(e){if(btn)btn.textContent='Could not copy'}window.open('https://gemini.google.com/app','_blank','noopener')}
 const blobToUrl=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
-async function setAvatarImage(blob){avatar={img:await blobToUrl(blob),hash:avHash()};await idbPut('avatar',avatar);showAvatar();$('#avMsg').textContent='Saved. Close this to use it.'}
+const pixels=async(src,max=1600)=>{const im=new Image(),u=typeof src==='string'?src:URL.createObjectURL(src);await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('Could not open that image'));im.src=u});
+ const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);if(u!==src)URL.revokeObjectURL(u);
+ return{canvas:c,w:c.width,h:c.height,data:x.getImageData(0,0,c.width,c.height).data}};
+const AVW=960,AVH=1280;
+// Cuts the front view out of the upload into a fixed 3:4 picture and guesses where the head and heels are.
+async function setAvatarImage(src,own=true){
+ try{
+  const im=await pixels(src,2400),v=TRYON.views(im),c=document.createElement('canvas');c.width=AVW;c.height=AVH;const x=c.getContext('2d');let top=.04*AVH,heel=.96*AVH,cx=AVW/2;
+  if(v){
+   const a=v[0],next=v[1],tall=a.y1-a.y0,k=.9*AVH/tall,mid=(a.x0+a.x1)/2,sx=mid-AVW/2/k,sy=a.y0-.045*AVH/k,x1=next?(a.x1+next.x0)/2:im.w,l=Math.max(0,sx),r=Math.min(x1,sx+AVW/k),t=Math.max(0,sy),b=Math.min(im.h,sy+AVH/k);
+   const X=q=>(q-sx)*k,Y=q=>(q-sy)*k,W=r-l,H=b-t;
+   x.drawImage(im.canvas,l,t,W,H,X(l),Y(t),W*k,H*k);
+   // Stretch the outermost pixels over anything the upload doesn't cover.
+   const fill=(a,b,w,h,e,f,g,i)=>{if(g>.5&&i>.5)x.drawImage(c,a,b,w,h,e,f,g,i)},L=Math.ceil(X(l)),R=Math.floor(X(r)),T=Math.ceil(Y(t)),Bt=Math.floor(Y(b));
+   fill(L+1,0,1,AVH,0,0,L+1,AVH);fill(R-2,0,1,AVH,R-1,0,AVW-R+1,AVH);fill(0,T+1,AVW,1,0,0,AVW,T+1);fill(0,Bt-2,AVW,1,0,Bt-1,AVW,AVH-Bt+1);
+   top=Y(a.y0);heel=Y(a.y1)-.015*tall*k;cx=X(a.cx);
+  }else{const k=Math.min(AVW/im.w,AVH/im.h),w=im.w*k,h=im.h*k;x.fillStyle='#c8c8c8';x.fillRect(0,0,AVW,AVH);x.drawImage(im.canvas,(AVW-w)/2,(AVH-h)/2,w,h);top=(AVH-h)/2+.04*h;heel=(AVH+h)/2-.04*h}
+  await dropPreviews();avatar={img:c.toDataURL('image/jpeg',.95),w:AVW,h:AVH,top,heel,cx,plain:!!v,own,at:Date.now(),hash:avHash()};await idbPut('avatar',avatar);showAvatar();
+  $('#avMsg').textContent=(v&&v.length>1?'Used the front view. ':'')+(v?'Saved. Check the two lines.':"Saved, but the background is too busy to find you in it. Set the two lines yourself. A plain wall works better.");
+ }catch(e){$('#avMsg').textContent=String(e&&e.message||e)}
+}
 async function makeAvatar(){
  const m=$('#avMsg');if(!gKey()){setApp(true);return}
  const me=B.me||{};if(!me.height){m.textContent='Enter at least your height first.';return}
@@ -470,15 +500,16 @@ async function makeAvatar(){
  try{
   const ref=B.refPhoto?await idbGet('refphoto'):null;
   const url=await gemImage(avatarPrompt(!!ref),ref?[ref]:[]);
-  avatar={img:url,hash:avHash()};await idbPut('avatar',avatar);showAvatar();m.textContent='Done. Close this to use it.';
+  await setAvatarImage(url,false);
  }catch(e){m.textContent=errText(e);if(quotaErr(e))setApp(true)}
  finally{$('#avBusy').hidden=true;$('#avGo').disabled=false}
 }
 function showAvatar(){
  const app=!!cfg.useApp||!gKey();$('#avApp').hidden=!app;$('#avUseApp').hidden=app;$('#avGo').hidden=app;$('#avUseApi').hidden=!gKey();$('#avRefStep').hidden=!B.refPhoto;
- $('#avDesc').value=B.desc||'';$('#avRef').textContent=B.refPhoto?'Change my photo':'Use a photo of me';const has=!!(avatar&&avatar.img);$('#avImg').hidden=!has;$('#avEmpty').hidden=has;if(has)$('#avImg').src=avatar.img;
+ $('#avDesc').value=B.desc||'';$('#avRef').textContent=B.refPhoto?'Change my photo':'Add a photo of me';const has=!!(avatar&&avatar.img);$('#avImg').hidden=!has;$('#avEmpty').hidden=has;if(has)$('#avImg').src=avatar.img;
  $('#avGo').textContent=has?'Create again':'Create';
- if(has&&avatar.hash!==avHash())$('#avMsg').textContent='Your measurements changed since this model was made. Create it again to match.';
+ $('#avUp').textContent=has?'Change my picture':'Upload my picture';for(const id of['#avLines','#avHint','#avDel','#avTopL','#avHeelL'])$(id).hidden=!has;if(has){$('#avTop').value=avatar.top/avatar.h*1000;$('#avHeel').value=avatar.heel/avatar.h*1000;$('#avTopL').style.top=avatar.top/avatar.h*100+'%';$('#avHeelL').style.top=avatar.heel/avatar.h*100+'%'}
+ if(has&&avatar.own===false&&avatar.hash!==avHash())$('#avMsg').textContent='Your measurements changed since this model was made. Create it again to match.';
 }
 
 /* ---------- render ---------- */
@@ -487,46 +518,64 @@ function fitWords(res){
  const b=bodyFor(I.cat),drape=z=>z.k==='chest'||z.k==='belly'?' '+looks(z.ease-FIT.layerShift(I.cat,b)):'';
  return`It is a ${CATS[I.cat].toLowerCase().replace(' / ',' or ')}. `+res.zones.filter(z=>z.ease!=null).map(z=>`${lbl(z.k)}: ${z.text.replace(/\byour?\b/g,m=>m==='your'?"the person's":'the person')}.${drape(z)}`).join(' ');
 }
-const renderKey=row=>'r|'+I.id+'|'+hash(JSON.stringify([row.s,row.v,I.chart.flat,I.cat,I.cut,avatar&&avatar.hash,I.photoAt||0,I.stretch,bodyFor(I.cat)]));
+const renderKey=row=>'t|'+I.id+'|'+hash(JSON.stringify([row.s,row.v,I.chart.flat,I.cat,I.cut,avatar&&[avatar.at,avatar.top,avatar.heel],I.photoAt||0,I.stretch,bodyFor(I.cat)]));
+const planOf=row=>TRYON.plan(I.cat,mids(CHART.full(I.chart,row)),bodyFor(I.cat),avatar);
+// What Gemini gets: the person, the item, and the person with the outline of this size drawn on.
+async function tryParts(row){
+ const pl=planOf(row);if(!pl)throw new Error('The chart needs the length and the '+(isTop(I.cat)?'chest':'hips')+' for this.');
+ const item=await pixels(prodBlob,1280),colour=TRYON.guideColour(item),sheet=document.createElement('canvas');sheet.width=AVW;sheet.height=AVH;let x=sheet.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,AVW,AVH);const k=Math.min(AVW/item.w,AVH/item.h);x.drawImage(item.canvas,(AVW-item.w*k)/2,(AVH-item.h*k)/2,item.w*k,item.h*k);
+ const me=await pixels(avatar.img);x=me.canvas.getContext('2d');x.strokeStyle=`rgb(${TRYON.GUIDES[colour]})`;x.fillStyle=`rgba(${TRYON.GUIDES[colour]},.25)`;x.lineWidth=5;x.lineJoin='round';
+ for(const s of pl.shape){x.beginPath();s.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();x.stroke()}
+ return{pl,colour,item:sheet.toDataURL('image/jpeg',.93),guide:me.canvas.toDataURL('image/jpeg',.93)};
+}
+const lastBad={};
 async function doRender(force){
- const row=I.chart.rows[sel];if(!row||!avatar||!prodBlob)return;if(cfg.useApp||!gKey())return appSteps(row);
+ const row=I.chart.rows[sel],it=I;if(!row||!avatar||!prodBlob)return;if(cfg.useApp||!gKey())return appSteps(row);
  const key=renderKey(row);
- if(!force){const c=await idbGet(key);if(c){showRender(c);return}}
- $('#busy').hidden=false;const t0=Date.now(),tick=setInterval(()=>{$('#busyT').textContent='Rendering size '+row.s+' on your model… '+Math.round((Date.now()-t0)/1000)+' s'},500);
- try{
-  const prompt=renderPrompt(row);
-  const url=await gemImage(prompt,[avatar.img,prodBlob]);await idbPut(key,url);if(I.chart.rows[sel]===row)showRender(url);
- }catch(e){if(quotaErr(e)){cfg.useApp=true;setApp(true)}else renderEmpty('Could not render',esc(errText(e)),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
+ if(!force){const c=await idbGet(key);if(c){showRender(c,row);return}}
+ $('#busy').hidden=false;const t0=Date.now(),tick=setInterval(()=>{$('#busyT').textContent='Putting size '+row.s+' on you… '+Math.round((Date.now()-t0)/1000)+' s'},500);
+ try{const p=await tryParts(row),url=await gemImage(renderPrompt(row,p.colour,lastBad[key]),[avatar.img,p.item,p.guide]);if(I===it&&I.chart.rows[sel]===row)await acceptRender(row,url,p)}
+ catch(e){if(quotaErr(e)){setApp(true);appSteps(row);toast("Your key can't make pictures, so use the Gemini app")}else renderEmpty('Could not make the picture',esc(errText(e)),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
  finally{clearInterval(tick);$('#busy').hidden=true;$('#busyT').textContent='Rendering…'}
 }
-function renderPrompt(row){
-  const other=isTop(I.cat)?'plain black straight trousers and the same white sneakers':'the same grey T-shirt, untucked, and the same white sneakers';
-  return `Photo 1 shows a person. Photo 2 shows a clothing item from an online shop.
-Make a new photorealistic full-body photo of exactly the same person: same face, hair, skin, body shape and proportions, same pose, same grey studio background and light. Dress them in the item from photo 2, worn with ${other}.
-Copy the item's colour, fabric, print, logos and details exactly from photo 2. Ignore any model, mannequin, text or background in photo 2.
-How it must fit, from real measurements of this size against this person: ${fitWords(judge(I).all[I.chart.rows.indexOf(row)])}
-Do not make it fit better, looser or more flattering than described, and do not slim or change the person's body: keep their exact build, chest and stomach from photo 1. Show realistic drape, folds and length for this amount of room. Whole body visible, vertical 3:4 framing. No text.`;
+// Keeps only the clothing from the AI picture and refuses it when it changed the body or missed the size.
+async function acceptRender(row,url,p){
+ const key=renderKey(row);p=p||await tryParts(row);const me=await pixels(avatar.img),ai=await pixels(url),r=TRYON.finish(me,ai,p.pl,avatar,p.colour);
+ if(r.bad.length){lastBad[key]=r.bad;pasteRender=!!cfg.useApp||!gKey();return renderEmpty('Rejected: not your real fit',r.bad.map(b=>esc(b.text)).join('<br>'),`<button type="button" class="pri" id="tryAgain">Try again</button>`)}
+ delete lastBad[key];pasteRender=false;const c=document.createElement('canvas');c.width=r.out.w;c.height=r.out.h;c.getContext('2d').putImageData(new ImageData(r.out.data,r.out.w,r.out.h),0,0);
+ const done={img:c.toDataURL('image/jpeg',.94),notes:r.notes};await idbPut(key,done);showRender(done,row);
 }
-function showRender(url){$('#render').src=url;$('#render').hidden=false;$('#renderEmpty').hidden=true;$('#rerender').hidden=false}
-function renderEmpty(h,t,btn){$('#render').hidden=true;$('#rerender').hidden=true;const e=$('#renderEmpty');e.hidden=false;e.innerHTML=`<h3>${h}</h3><p>${t}</p>${btn||''}`}
+const FIX={slim:b=>`You made the person ${b.pct}% slimmer. Keep the full width of the body and arms from photo 1.`,short:b=>`The item was ${Math.round(b.cm)} cm too short. Its bottom edge must reach the bottom of the outline in photo 3.`,long:b=>`The item was ${Math.round(b.cm)} cm too long. Its bottom edge must stop at the bottom of the outline in photo 3.`,moved:()=>'You changed the face, hair, pose or framing. Return photo 1 with only the clothing changed.',lines:()=>'You left the coloured outline in the picture. Remove it completely.',none:()=>'You did not change the clothing.'};
+function renderPrompt(row,colour='pink',bad){
+  const top=isTop(I.cat);
+  return `Edit photo 1. Change only the clothing: this person now wears the item from photo 2 ${top?'instead of the T-shirt':'instead of the shorts'}.
+Photo 1 is the person. Photo 2 is the item from an online shop. Photo 3 is photo 1 with a ${colour} outline that shows how wide and how long this exact size is on this person.
+SIZE: the item must fill the outline in photo 3. Its bottom edge sits exactly at the bottom of the outline, and ${top?'its body':'each leg'} is as wide as the outline. The outline is only a guide: do not draw it, and leave no ${colour} colour behind.
+ITEM: copy the colour, fabric, print, logos, seams and details exactly from photo 2. Ignore any model, mannequin, text or background in photo 2.${I.cat==='outer'?' Wear it closed.':''}
+KEEP from photo 1, unchanged: the face, hair, hands, tattoos that stay visible, pose, ${top?'shorts, legs':'T-shirt, arms'}, background, light, camera and framing. Keep the exact body shape: do not make the person slimmer or more muscular, and do not tailor the item to look better.
+FIT, from real measurements: ${fitWords(judge(I).all[I.chart.rows.indexOf(row)])}
+Show real fabric weight, folds and shadows for this amount of room. It must look like a real photo. Same size and 3:4 framing as photo 1. No text.${bad?'\nLAST TIME WAS WRONG: '+bad.map(b=>FIX[b.k](b)).join(' '):''}`;
+}
+function showRender(r,row){$('#render').src=r.img;$('#render').hidden=false;$('#renderEmpty').hidden=true;$('#rerender').hidden=false;$('#figs').textContent='Size '+row.s+'. '+r.notes.join('. ')+'.'}
+function renderEmpty(h,t,btn){$('#render').hidden=true;$('#rerender').hidden=true;$('#figs').textContent='';const e=$('#renderEmpty');e.hidden=false;e.innerHTML=`<h3>${h}</h3><p>${t}</p>${btn||''}`}
 function appSteps(row){
  pasteRender=true;
  renderEmpty('Size '+esc(row.s)+' in the Gemini app','',`<div class="appbox"><ol>
 <li><button type="button" id="apPrompt">Copy prompt and open Gemini</button> paste it into a new chat.</li>
-<li><button type="button" id="apModel">Copy model picture</button> paste it into the same message.</li>
-<li><button type="button" id="apProd">Copy product photo</button> paste it too, then send.</li>
-<li>Right-click Gemini's picture → <b>Copy image</b>, come back and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol></div>`+(gKey()?'<button type="button" class="ghost" id="apApi">Use the API key instead</button>':''));
+<li><button type="button" id="apModel">Copy my picture</button> paste it into the same message.</li>
+<li><button type="button" id="apProd">Copy clothes picture</button> paste it too.</li>
+<li><button type="button" id="apGuide">Copy size outline</button> paste it last, then send.</li>
+<li>Right-click Gemini's picture, choose <b>Copy image</b>, come back and press <kbd>Ctrl</kbd> <kbd>V</kbd>.</li></ol></div>`+(gKey()?'<button type="button" class="ghost" id="apApi">Use the API key instead</button>':'')+'<button type="button" class="ghost" id="avOpen">Change my picture</button>');
 }
 async function updatePhoto(){
- const row=I.chart.rows[sel],v=row&&judge(I).all[sel].verdict;
- if(v==='no')return renderEmpty('No preview for this size','It does not fit you, and an AI picture could hide that.');
- if(v==='unknown')return renderEmpty('Not enough measurements yet','A picture is only offered once the numbers give a verdict.');
- if(!avatar)return renderEmpty('Create a person first','Gemini makes a realistic person with your measurements, once.','<button type="button" class="pri" id="avOpen">Create a person</button>');
- if(!row)return renderEmpty('Add the size chart','Paste the shop\'s size chart on the left.');
- if(!prodBlob)return renderEmpty('Add a product photo','Copy the item\'s photo in the shop and paste it here with Ctrl V.');
- const c=await idbGet(renderKey(row));if(c)return showRender(c);
+ const row=I.chart.rows[sel],v=row&&judge(I).all[sel].verdict,step=(ok,name,help,id,label)=>`<li class="${ok?'done':''}"><div><b>${name}</b><small>${help}</small></div>${id?`<button type="button" id="${id}" class="${ok?'':'pri'}">${label}</button>`:''}</li>`;
+ if(!avatar||!prodBlob||!row)return renderEmpty('See it on you','',`<ol class="upl">${step(!!avatar,'My picture',avatar?'Added. Only you can see it.':'Full body, from the front',"avOpen",avatar?'Change':'Upload')}${step(!!prodBlob,'Clothes picture',prodBlob?'Added':'The item from the shop, from the front','upProd',prodBlob?'Change':'Upload')}${step(!!row,'Size chart',row?'Added':'Paste it on the left')}</ol>`);
+ if(I.chart.unchecked)return renderEmpty('Check the numbers first','Confirm the size chart on the right, then the picture can use it.');
+ if(v==='no')return renderEmpty('This size is too small for you','A picture would only hide that. Pick another size.');
+ if(v==='unknown')return renderEmpty('Not enough measurements yet','Answer what is missing on the right first.');
+ const c=await idbGet(renderKey(row));if(I.chart.rows[sel]!==row||tab!=='photo')return;if(c)return showRender(c,row);
  if(cfg.useApp||!gKey())return appSteps(row);
- renderEmpty('Size '+esc(row.s),'An AI picture for colour and style only. It does not show the real fit.',`<button type="button" class="pri" id="goRender">Render size ${esc(row.s)}</button><br><button type="button" class="ghost" id="apUse">Use the Gemini app instead</button><button type="button" class="ghost" id="avOpen">Change the person</button>`);
+ renderEmpty('Size '+esc(row.s),'Your picture with this item on, at the length and width from the size chart.',`<button type="button" class="pri" id="goRender">See size ${esc(row.s)} on me</button><br><button type="button" class="ghost" id="apUse">Use the Gemini app instead</button><button type="button" class="ghost" id="avOpen">Change my picture</button><button type="button" class="ghost" id="upProd">Change clothes picture</button>`);
 }
 
 /* ---------- small helpers ---------- */
@@ -547,7 +596,7 @@ function setTab(t){
  tab=t;if(t!=='photo')pasteRender=false;const three=t==='body3d';
  document.querySelectorAll('#views [data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
  $('#sketch').toggleAttribute('hidden',t!=='sketch');$('#canvas3d').hidden=!three;$('#photoView').style.display=t==='photo'?'contents':'none';
- $('#turns').hidden=$('#manyWrap').hidden=!three;$('#back3d').hidden=three;$('#legend').hidden=t==='photo';if(!three)$('#ghostWrap').hidden=true;
+ $('#turns').hidden=$('#manyWrap').hidden=!three;$('#back3d').hidden=three;$('#legend').hidden=$('#toPhoto').hidden=t==='photo';if(!three)$('#ghostWrap').hidden=true;
  $('#rerender').hidden=true;$('#figs').textContent='';drawTab();
 }
 const drawTab=()=>tab==='photo'?updatePhoto():tab==='sketch'?drawSketch():draw3d();
@@ -708,7 +757,8 @@ async function swapPics(){
 }
 // Text or the first picture is the chart, the next picture is the product photo.
 function takeImage(b){
- if(pasteRender&&I.chart.rows[sel]&&avatar){const row=I.chart.rows[sel];blobToUrl(b).then(async u=>{await idbPut(renderKey(row),u);setTab('photo')});return}
+ if(pasteRender&&I.chart.rows[sel]&&avatar){const row=I.chart.rows[sel];blobToUrl(b).then(u=>acceptRender(row,u)).catch(e=>renderEmpty('Could not use that picture',esc(errText(e)),'<button type="button" class="pri" id="tryAgain">Try again</button>'));return}
+ if(tab==='photo'&&I.chart.rows.length){setProduct(b);return}
  if(document.activeElement===$('#zPhoto')||I.chart.rows.length||chartBlob){setProduct(b);toast('Added as the product photo',"It's the size chart",swapPics)}else readChart(b);
 }
 function takeText(tx){
@@ -941,7 +991,7 @@ $('#check').addEventListener('click',async e=>{const t=e.target.closest('button'
   case'addRow':case'typeChart':{const last=I.chart.rows[I.chart.rows.length-1];I.chart.rows.push({s:last?'':'M',v:last?{...last.v}:{}});raw='';fillItem();refresh();saveDraft();document.querySelector(`[data-s="${I.chart.rows.length-1}"]`).select();break}
   case'addCol':{const k=keysFor(I.cat).find(k=>!I.chart.cols.includes(k));if(k){I.chart.cols.push(k);drawChart();saveDraft()}break}
   case'paste':case'pasteBtn':pasteButton();break;
-  case'pickChart':$('#fChart').click();break;case'zPhoto':$('#fPhoto').click();break;case'swapPics':swapPics();break;
+  case'pickChart':$('#fChart').click();break;case'zPhoto':case'upProd':$('#fPhoto').click();break;case'swapPics':swapPics();break;
   case'chartOk':delete I.chart.unchecked;answered();break;
   case'flatAll':for(const k of CHART.unclear(I.chart))setFlat(k,t.dataset.v==='1');answered();break;
   case'seller':copyText($('#sellerText').textContent,t);break;
@@ -949,7 +999,8 @@ $('#check').addEventListener('click',async e=>{const t=e.target.closest('button'
   case'new':case'newItem':newItem();break;
   case'avOpen':showAvatar();$('#avDlg').showModal();break;
   case'goRender':doRender(false);break;case'rerender':case'tryAgain':doRender(true);break;
-  case'apPrompt':copyPrompt(renderPrompt(I.chart.rows[sel]),t);break;
+  case'apPrompt':{const row=I.chart.rows[sel];copyPrompt(renderPrompt(row,TRYON.guideColour(await pixels(prodBlob,1280)),lastBad[renderKey(row)]),t);break}
+  case'apGuide':copyImg((await tryParts(I.chart.rows[sel])).guide,t);break;
   case'apModel':copyImg(avatar.img,t);break;
   case'apProd':copyImg(prodBlob,t);break;
   case'apApi':setApp(false);break;case'apUse':setApp(true);break;
@@ -987,7 +1038,7 @@ $('#body').addEventListener('click',async e=>{const t=e.target.closest('button')
  else if(t.dataset.sex){B.sex=t.dataset.sex;saveBody();drawBody()}
  else return;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t))});
 
-/* ---------- events: style preview person ---------- */
+/* ---------- events: my picture ---------- */
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('mousedown',e=>{if(e.target===d&&e.offsetX<0)d.close()}));
 $('#avDlg').addEventListener('close',()=>{if(cur()==='check'&&tab==='photo')updatePhoto()});
@@ -999,6 +1050,9 @@ $('#avCopyRef').addEventListener('click',async e=>{const f=await idbGet('refphot
 $('#avUseApp').addEventListener('click',()=>setApp(true));$('#avUseApi').addEventListener('click',()=>setApp(false));
 $('#avPic').addEventListener('dragover',e=>e.preventDefault());$('#avPic').addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f)setAvatarImage(f)});
 $('#avRef').addEventListener('click',()=>$('#avRefF').click());
+$('#avUp').addEventListener('click',()=>$('#avUpF').click());$('#avUpF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)setAvatarImage(f)});
+$('#avDel').addEventListener('click',async()=>{try{await dropPreviews();await idbPut('avatar',null);await idbPut('refphoto',null);avatar=null;B.refPhoto=null;saveBody();showAvatar();$('#avMsg').textContent='Your picture and all previews are deleted from this browser.'}catch(e){$('#avMsg').textContent='Could not delete everything. Try again.'}});
+for(const[id,k]of[['#avTop','top'],['#avHeel','heel']]){$(id).addEventListener('input',e=>{const v=e.target.value/1000*avatar.h;avatar[k]=k==='top'?Math.min(v,avatar.heel-.4*avatar.h):Math.max(v,avatar.top+.4*avatar.h);showAvatar()});$(id).addEventListener('change',()=>idbPut('avatar',avatar))}
 
 /* ---------- events: clothes, saved ---------- */
 $('#gAdd').addEventListener('click',()=>openPiece());
@@ -1039,7 +1093,7 @@ addEventListener('hashchange',route);
 
 /* ---------- start ---------- */
 fillCfg();pickBest();route();
-(async()=>{try{avatar=await idbGet('avatar');showAvatar();prodBlob=await idbGet('p|'+I.id);chartBlob=await idbGet('c|'+I.id);drawPics();if(tab==='photo')updatePhoto()}catch(e){saveFailed()}})();
+(async()=>{try{avatar=await idbGet('avatar');if(avatar&&!avatar.heel)await setAvatarImage(avatar.img,false);showAvatar();prodBlob=await idbGet('p|'+I.id);chartBlob=await idbGet('c|'+I.id);drawPics();if(tab==='photo')updatePhoto()}catch(e){saveFailed()}})();
 sheetSync();
 }
 </script>

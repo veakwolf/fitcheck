@@ -181,6 +181,9 @@ dialog{border:0;padding:24px;background:var(--panel);color:var(--ink);width:440p
 dialog::backdrop{background:#000a}
 #avPic{aspect-ratio:3/4;max-height:360px;margin-inline:auto;border-radius:10px;background:var(--field);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;color:var(--mute);text-align:center}
 #avPic img{width:100%;height:100%;object-fit:cover}
+#avPic i{position:absolute;left:0;right:0;border-top:2px solid var(--ink);box-shadow:0 0 0 1px #0008}
+#avLines input{width:100%;padding:0;accent-color:var(--ink)}
+.upl{list-style:none;padding:0;margin:14px 0 0;text-align:left}.upl li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border-radius:10px;background:var(--field);margin-top:8px}.upl b{display:block;color:var(--ink)}.upl small{color:var(--mute)}.upl .done{opacity:.75}.empty .upl button{margin:0;flex:none}.upl .done button{background:#383838}
 .appbox{background:var(--field);border-radius:10px;padding:14px;font-size:14px;text-align:left}
 .appbox button{background:#383838}
 .appbox ol{padding-left:20px;margin:8px 0}.appbox li{margin:9px 0;color:var(--mute)}.appbox li button{margin:0 6px 0 0}
