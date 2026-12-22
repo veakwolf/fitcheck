@@ -24,15 +24,18 @@ function span(x){
  return isFinite(lo)&&isFinite(hi)&&lo>0&&hi>=lo?{lo,hi,mid:(lo+hi)/2}:null;
 }
 function spans(v){const o={};for(const k in v||{}){const s=span(v[k]);if(s)o[k]=s}return o}
-function bellySpan(g){const c=[g.waist,g.hem].filter(Boolean);return c.length?c.reduce((a,b)=>b.mid<a.mid?b:a):g.chest}
-const garmentAt=(g,k)=>k==='belly'?bellySpan(g):g[k];
+// A hem clearly narrower than the chest on a hoodie or jacket is ribbing, which stretches.
+const RIB=1.2,ribbed=(g,cat)=>cat!=='top'&&!!g.hem&&!!g.chest&&g.hem.mid<.92*g.chest.mid;
+function bellySpan(g,cat){const c=[g.waist,ribbed(g,cat)?null:g.hem].filter(Boolean);return c.length?c.reduce((a,b)=>b.mid<a.mid?b:a):g.chest}
+const longSleeve=(g,cat)=>!!g.sleeve&&(cat!=='top'||g.sleeve.mid>=40);
+const garmentAt=(g,k,cat)=>k==='belly'?bellySpan(g,cat):g[k];
 
 function requirements(cat,g,b){
  const top=isTop(cat),need={garment:[],body:['height']};
  if(top){
   need.garment.push('chest','shoulder','length');need.body.push('chest','shoulder','waist');
   if(cat!=='top')need.garment.push('sleeve');
-  if(g.sleeve&&g.sleeve.mid>=40)need.body.push('arm');
+  if(longSleeve(g,cat))need.body.push('arm');
  }else{
   need.garment.push('waist','hip','thigh');need.body.push('waist','hip','thigh');
   if(cat==='bottom'){if(!g.pantlen&&!g.inseam)need.garment.push('pantlen');if(g.inseam&&!g.pantlen)need.body.push('inseam')}
@@ -46,8 +49,8 @@ function ownedInfo(cat,owned){
  const ref=list.reduce((a,x)=>goods(x)>(a?goods(a):0)?x:a,null);
  return{
   ref,
-  good:k=>{const s=ref&&ref.o.rate[k]==='good'&&garmentAt(ref.g,k);return s?s.mid:null},
-  tight:k=>list.reduce((m,x)=>{const s=x.o.rate[k]==='tight'&&garmentAt(x.g,k);return s&&s.mid>m?s.mid:m},-Infinity)
+  good:k=>{const s=ref&&ref.o.rate[k]==='good'&&garmentAt(ref.g,k,cat);return s?s.mid:null},
+  tight:k=>list.reduce((m,x)=>{const s=x.o.rate[k]==='tight'&&garmentAt(x.g,k,cat);return s&&s.mid>m?s.mid:m},-Infinity)
  };
 }
 
@@ -85,14 +88,15 @@ function evaluate(q){
  if(isTop(cat)){
   const sh=layerShift(cat,b),shifted=LOOK.chest[cut].map(x=>x+sh);
   sized('chest',g.chest,b.chest,MIN.chest[cat]-(b.layered&&cat!=='top'?2:0)-stretch(b.chest),m.circ,shifted);
-  const belly=sized('belly',bellySpan(g),b.waist,MIN.belly[cat]-stretch(b.waist),m.circ,shifted);
+  const belly=sized('belly',bellySpan(g,cat),b.waist,MIN.belly[cat]-stretch(b.waist),m.circ,shifted);
   if(belly){
    // Most waists are narrower than the chest, so extra room here is normal.
    if(belly.look==='big'&&own.good('belly')==null){belly.look='match';belly.dist=0}
-   if(!g.waist&&!g.hem)belly.text+=' (assumes a straight cut)';
+   if(!g.waist&&(!g.hem||ribbed(g,cat)))belly.text+=' (assumes a straight cut)';
   }
+  hemZone();
   sized('shoulder',g.shoulder,b.shoulder,MIN.shoulder,m.len,LOOK.shoulder[cut]);
-  if(g.sleeve&&g.sleeve.mid>=40){
+  if(longSleeve(g,cat)){
    const drop=g.shoulder&&b.shoulder?Math.max(0,(g.shoulder.mid-b.shoulder)/2):0,s={lo:g.sleeve.lo+drop,hi:g.sleeve.hi+drop,mid:g.sleeve.mid+drop};
    const good=own.good('sleeve'),z=sized('sleeve',s,b.arm,MIN.sleeve,m.len,cut==='oversized'?[0,8]:[-1.5,3.5]);
    if(z&&good!=null)Object.assign(z,lookOf('sleeve',g.sleeve.mid,[0,0]));
@@ -108,6 +112,14 @@ function evaluate(q){
    if(g.pantlen){const bot=L.waistW-g.pantlen.mid;lengthZone('pantlen',g.pantlen,L.waistW-3,3,2,7,bot>1?`Hem about ${r1(bot)} cm above the floor`:`About ${r1(-bot)} cm too long, stacks on your shoes`)}
    if(g.inseam&&b.inseam>0){const d=g.inseam.mid-b.inseam;lengthZone('inseam',g.inseam,b.inseam,3,1.5,7,`${r1(Math.abs(d))} cm ${d>=0?'longer':'shorter'} than your inseam`)}
   }
+ }
+
+ // Tops that reach the hips have to clear them too. They can ride up, so this never fails a size alone.
+ function hemZone(){
+  const s=g.hem||g.chest,rib=ribbed(g,cat);
+  if(!s||!g.length||!(b.hip>0)||L.hps-g.length.mid>.52*L.H)return;
+  const f=rib?RIB:1,ease=s.mid*f-b.hip,worst=(s.lo-m.circ)*f-b.hip-m.body;
+  zones.push({k:'hem',status:worst<-stretch(b.hip)?'risky':'pass',ease,worst,look:null,dist:0,text:ease<0?`${r1(-ease)} cm too small to sit over your hips${rib?', even stretched':''}`:`${rib?'Ribbed hem stretches over':r1(ease)+' cm of room over'} your hips`});
  }
 
  function elasticWaist(){
@@ -139,6 +151,6 @@ function best(results){
  return at;
 }
 
-const FIT={evaluate,best,landmarks,layerShift,span,bellySpan,isTop,CUTS,LOOK,MARGINS};
+const FIT={evaluate,best,landmarks,layerShift,isTop,CUTS,LOOK,MARGINS};
 if(typeof module!=='undefined')module.exports=FIT;else window.FIT=FIT;
 })();

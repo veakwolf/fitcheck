@@ -58,6 +58,18 @@ test('hoodie needs sleeve and arm',()=>{
  assert.ok(r.missing.some(m=>m.k==='sleeve'));
  assert.ok(run({...tee,sleeve:60},{cat:'hoodie',body:{...body,arm:0}}).missing.some(m=>m.k==='arm'));
 });
+test('short hoodie sleeves are still checked against the arm',()=>{
+ const g={chest:122,shoulder:50,length:68};
+ assert.equal(zone(run({...g,sleeve:38},{cat:'hoodie'}),'sleeve').status,'fail');
+ assert.equal(zone(run({...tee,sleeve:22}),'sleeve'),undefined);
+});
+test('hem over the hips and ribbed hems',()=>{
+ const wide={...body,hip:118};
+ assert.equal(zone(run(tee,{body:wide}),'hem').status,'risky');
+ assert.equal(zone(run({...tee,length:52},{body:wide}),'hem'),undefined);
+ const h=run({chest:122,shoulder:50,length:68,sleeve:61,hem:92},{cat:'hoodie',cut:'regular'});
+ assert.equal(zone(h,'belly').status,'pass');assert.equal(zone(h,'hem').status,'pass');
+});
 test('sweep: possibly smaller than the body is never an order',()=>{
  let seed=7,orders=0;const rnd=(a,b)=>{seed=(seed*1103515245+12345)%2147483648;return a+(b-a)*seed/2147483648},pick=a=>a[Math.floor(rnd(0,a.length))];
  const N=100000,near=(v,a,z)=>v+rnd(a,z);

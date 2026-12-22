@@ -54,6 +54,9 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:0 0 5px}
 .frame{background:var(--panel);border-radius:16px;height:calc(100vh - 230px);min-height:460px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .frame img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .frame svg{width:100%;height:100%;display:block}
+#view3d{position:absolute;inset:0}#canvas3d{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.turn{position:absolute;top:66px;left:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute)}.turn button{height:30px;padding:0 12px;font-size:13px}.turn label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.legend{position:absolute;left:16px;right:16px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);pointer-events:none}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.legend em{font-style:normal;flex-basis:100%}#figs{color:var(--ink);flex-basis:100%}
 .seg{position:absolute;top:14px;left:14px;display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;z-index:2}
 .seg button{height:32px;border:0;border-radius:7px;padding:0 12px;color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg)}
@@ -148,9 +151,12 @@ pre{background:var(--panel);padding:12px;border-radius:10px;font-size:12px;max-h
 <section id="check"><div class="in check">
 <div class="stage">
 <div class="frame" id="frame">
-<div class="seg" role="tablist"><button type="button" data-tab="photo" role="tab">Style preview</button><button type="button" data-tab="sketch" role="tab">Measurements</button></div>
+<div class="seg" role="tablist"><button type="button" data-tab="body3d" role="tab">3D fit</button><button type="button" data-tab="sketch" role="tab">Measurements</button><button type="button" data-tab="photo" role="tab">Style preview (not fit)</button></div>
 <div class="fact" id="photoActs" hidden><button type="button" id="rerender">Render again</button></div>
 <div id="photoView" style="display:contents"><img id="render" alt="AI style preview, not a fit check" hidden><div class="empty" id="renderEmpty"></div></div>
+<div id="view3d" hidden><canvas id="canvas3d" aria-label="3D body wearing the garment at its measured size"></canvas>
+<div class="turn"><button type="button" data-turn="0">Front</button><button type="button" data-turn="1.57">Side</button><button type="button" data-turn="3.14">Back</button><label><input type="checkbox" id="allSizes"> Compare sizes</label><label id="ghostWrap"><input type="checkbox" id="ghost"> <span id="ghostName"></span></label></div>
+<div class="legend"><span id="figs"></span><span><i style="background:#e5484d"></i>too tight</span><span><i style="background:#e08a00"></i>close</span><span><i style="background:#c9ccd1"></i>fits</span><span><i style="background:#3e63dd"></i>loose</span><span><i style="background:#6f7378"></i>not measured</span><em>Measured shape, not fabric simulation. Drag to turn, scroll to zoom.</em></div></div>
 <svg id="sketch" hidden aria-label="Flat drawing of the garment with its measurements"></svg>
 <div class="busy" id="busy" hidden><div class="spin"></div><span id="busyT">Rendering…</span></div>
 </div>
@@ -340,6 +346,7 @@ function reply(o) {
 
 <script src="fit.js"></script>
 <script src="chart.js"></script>
+<script src="view3d.js"></script>
 <script>
 {
 const{KEYS,keysFor,mid}=CHART,{isTop,CUTS}=FIT;
@@ -392,27 +399,6 @@ function parseScan(name,buf){
   }catch(e){no(e)}
  });
 }
-function hull(p){p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
- for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
- for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
- const h=lo.slice(0,-1).concat(up.slice(0,-1));let s=0;for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];s+=Math.hypot(a[0]-b[0],a[1]-b[1])}return s}
-function slicer(geos,H){
- const tris=[],pts=[];
- for(const x of geos){const a=x.g.attributes.position.array,ix=x.g.index?x.g.index.array:null;
-  if(x.pts){for(let i=0;i<a.length;i++)pts.push(a[i]);continue}
-  const n=ix?ix.length:a.length/3;for(let i=0;i<n;i++){const v=ix?ix[i]:i;tris.push(a[v*3],a[v*3+1],a[v*3+2])}}
- const T=new Float32Array(tris),bins=[];
- for(let t=0;t<T.length;t+=9){const lo=Math.floor(Math.min(T[t+1],T[t+4],T[t+7])),hi=Math.floor(Math.max(T[t+1],T[t+4],T[t+7]));for(let b=Math.max(0,lo);b<=Math.min(hi,Math.ceil(H)+2);b++)(bins[b]||(bins[b]=[])).push(t)}
- return y=>{const s=[];
-  if(pts.length){for(let i=0;i<pts.length;i+=3)if(Math.abs(pts[i+1]-y)<0.8)s.push([pts[i],pts[i+2]])}
-  for(const t of bins[Math.floor(y)]||[]){for(let e=0;e<3;e++){const i=t+e*3,j=t+((e+1)%3)*3,y1=T[i+1],y2=T[j+1];
-   if((y1<y)!==(y2<y)){const f=(y-y1)/(y2-y1);s.push([T[i]+(T[j]-T[i])*f,T[i+2]+(T[j+2]-T[i+2])*f])}}}
-  s.sort((a,b)=>a[0]-b[0]);const cl=[];let cur=[];
-  for(const q of s){if(cur.length&&q[0]-cur[cur.length-1][0]>2.5){cl.push(cur);cur=[]}cur.push(q)}if(cur.length)cl.push(cur);return cl}
-}
-function circAt(sl,y,pick){const cl=sl(y);if(!cl.length)return null;const c=pick(cl);return c&&c.length>8?hull(c):null}
-const centre=cl=>cl.reduce((b,c)=>{const m=Math.abs(c[c.length>>1][0]);return !b||m<b.m?{c,m}:b},null)?.c;
-
 function bodyFor(cat){
  const me=B.me||{},t=B.tee||{},o=B.outer||{},p=B.pants||{},g=grpOf(cat);
  const b={height:me.height,weight:me.weight,chest:t.chest,shoulder:t.shoulder,arm:t.arm,waist:p.waist,hip:p.hip,thigh:p.thigh,inseam:p.inseam,pref:(B[g]||{}).pref||'regular',layered:false};
@@ -428,7 +414,7 @@ function normItem(x){
 }
 Object.values(S.items).forEach(normItem);
 let I=S.draft&&S.draft.chart?normItem(S.draft):blankItem();if(!I.id)I.id=uid();
-let sel=0,tab='sketch',prodBlob=null,chartBlob=null,active='chart';
+let sel=0,tab='body3d',prodBlob=null,chartBlob=null,active='chart';
 
 /* ---------- verdicts ---------- */
 const VERDICT={order:'Order',risky:'Risky',no:"Don't order",unknown:"Can't tell"};
@@ -440,7 +426,8 @@ const lows=ks=>ks.map(k=>lbl(k).toLowerCase()).join(', ');
 const colour=z=>!z||z.status==='unknown'?'var(--mute)':z.status==='fail'?'var(--tight)':z.status==='risky'||z.look==='small'?'var(--snug)':z.look==='big'?'var(--loose)':'var(--good)';
 const evalFit=(it,garment,margins,owned=Object.values(S.garments))=>FIT.evaluate({cat:it.cat,cut:it.cut,stretch:it.stretch,elastic:it.elastic,body:bodyFor(it.cat),garment,margins:Object.assign({},B.margins,margins),owned});
 function judge(it){
- const all=it.chart.rows.map(row=>{const r=evalFit(it,CHART.full(it.chart,row));if(it.chart.unchecked&&r.verdict!=='no')r.verdict='unknown';return r});
+ const doubt=CHART.warnings(it.chart).some(w=>!/largest first/.test(w));
+ const all=it.chart.rows.map(row=>{const r=evalFit(it,CHART.full(it.chart,row));if(it.chart.unchecked&&r.verdict!=='no')r.verdict='unknown';else if(doubt&&r.verdict==='order'){r.verdict='risky';r.doubt=true}return r});
  return{all,best:FIT.best(all)};
 }
 const zoneText=z=>z.text+(LOOKS[z.look]?', '+LOOKS[z.look]:'');
@@ -450,6 +437,7 @@ function why(it,r){
   const un=CHART.unclear(it.chart),g=r.missing.filter(m=>m.side==='garment'&&!un.includes(m.k)).map(m=>m.k),b=r.missing.filter(m=>m.side==='body').map(m=>BODY_L[m.k]);
   return[it.chart.unchecked&&'Confirm the numbers read from the picture.',un.length&&'Say if '+lows(un)+' is flat or all around.',g.length&&'The chart has no '+lows(g)+'.',b.length&&'Add your '+b.join(', ')+' in My body.'].filter(Boolean).join(' ');
  }
+ if(r.doubt)return'The numbers fit, but the size chart looks wrong. Check it with the seller.';
  if(r.verdict==='risky')return r.zones.filter(z=>z.status==='risky'||LOOKS[z.look]).map(zoneText).join('. ')+'.';
  return'Fits, even after measuring error.';
 }
@@ -478,7 +466,6 @@ function botShape(g,cut){
 function drawSketch(){
  const svg=$('#sketch'),row=I.chart.rows[sel];
  if(!row){svg.innerHTML='';return}
- const mids=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mid(x)]));
  const res=judge(I).all[sel],g=mids(CHART.full(I.chart,row)),b=bodyFor(I.cat),L=FIT.landmarks(b),top=isTop(I.cat),ref=S.garments[res.comparedId];
  const st=k=>colour(res.zones.find(z=>z.k===k));
  const T=(x,y,t,c,a='middle',sz=3)=>`<text x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}" fill="${c||'var(--ink)'}" font-family="Inter,sans-serif" font-weight="600">${esc(t)}</text>`;
@@ -639,7 +626,24 @@ async function updatePhoto(){
 }
 
 /* ---------- check view ---------- */
-function setTab(t){tab=t;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#sketch').toggleAttribute('hidden',t==='photo');$('#photoView').style.display=t==='photo'?'contents':'none';if(t==='photo')updatePhoto();else{$('#photoActs').hidden=true;drawSketch()}}
+function setTab(t){
+ tab=t;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+ $('#sketch').toggleAttribute('hidden',t!=='sketch');$('#view3d').hidden=t!=='body3d';$('#photoView').style.display=t==='photo'?'contents':'none';
+ if(t!=='photo')$('#photoActs').hidden=true;drawTab();
+}
+const drawTab=()=>tab==='photo'?updatePhoto():tab==='sketch'?drawSketch():draw3d();
+const mids=v=>Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mid(x)]));
+let view=null;
+async function draw3d(){
+ await lib(['three.min.js']);if(tab!=='body3d'||cur()!=='check')return;
+ view=view||VIEW3D.viewer($('#canvas3d'));
+ const{all}=judge(I),rows=I.chart.rows,body=bodyFor(I.cat),many=$('#allSizes').checked&&rows.length>1;
+ const from=many?Math.max(0,Math.min(sel-1,rows.length-3)):sel,show=rows.length?rows.map((_,i)=>i).slice(from,from+(many?3:1)):[];
+ const own=all[sel]&&S.garments[all[sel].comparedId];$('#ghostWrap').hidden=!own;$('#ghostName').textContent=own?'Overlay '+own.name:'';
+ const fig=i=>({cat:I.cat,body,shape:B.shape,garment:mids(CHART.full(I.chart,rows[i])),zones:all[i].zones,ghost:own&&$('#ghost').checked?own.v:null});
+ view.show(show.length?show.map(fig):[{cat:I.cat,body,shape:B.shape}]);
+ $('#figs').textContent=many?'Left to right: '+show.map(i=>rows[i].s+' ('+VERDICT[all[i].verdict].toLowerCase()+')').join(', '):!rows.length?'':!CHART.full(I.chart,rows[sel])[isTop(I.cat)?'chest':'hip']?'The garment appears once its '+(isTop(I.cat)?'chest':'hip')+' width is known.':'';
+}
 function fillItem(){
  $('#iName').value=I.name||'';$('#iUrl').value=I.url||'';$('#iCat').value=I.cat;$('#iCut').value=I.cut;$('#iStretch').value=I.stretch;$('#iElastic').checked=!!I.elastic;$('#elWrap').hidden=isTop(I.cat);
  drawChart();chartZone();drawQc();
@@ -664,7 +668,7 @@ function refresh(){
  $('#detail').innerHTML=row?'<h3>How size '+esc(row.s)+' fits</h3><div class="scale">'+r.zones.map(z=>`<div class="sc"><span>${lbl(z.k)}</span><p><span class="dot" style="background:${colour(z)}"></span>${esc(zoneText(z))}</p></div>`).join('')+'</div>':'';
  const ask=row?sellerMessage(I,row,r):'';$('#seller').hidden=!ask;$('#sellerText').textContent=ask;
  drawAsk();updateQc();
- if(tab==='photo')updatePhoto();else drawSketch();
+ drawTab();
 }
 function drawAsk(){
  const c=I.chart,seen=k=>c.rows.map(r=>shown(r.v[k])).filter(x=>x!=='').join(', ');
@@ -738,13 +742,15 @@ function fillBody(){
 function saveBody(){S.profile=B;put('profile',B)}
 
 /* ---------- scan (loaded only when used) ---------- */
-let libP=null;
-function lib(){if(libP)return libP;const fs=['three.min.js','GLTFLoader.js','OBJLoader.js','PLYLoader.js','STLLoader.js'];
- libP=fs.reduce((p,f)=>p.then(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/'+f;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+f));document.head.appendChild(s)})),Promise.resolve());return libP}
+const libs={};
+const loadLib=f=>libs[f]=libs[f]||new Promise((ok,no)=>{const e=document.createElement('script');e.src='lib/'+f;e.onload=ok;e.onerror=()=>no(new Error('Could not load '+f));document.head.appendChild(e)});
+const lib=files=>files.reduce((p,f)=>p.then(()=>loadLib(f)),Promise.resolve());
+const{hull,centre}=VIEW3D;
+function circAt(sl,y,pick){const cl=sl(y);if(!cl.length)return null;const c=pick(cl);return c&&c.length>8?hull(c):null}
 async function measureScan(name,buf){
  const msg=$('#scanMsg');msg.textContent='Reading scan…';
  try{
-  await lib();const H=(B.me||{}).height;if(!H){msg.textContent='Enter your height first: the scan is scaled to it.';return}
+  await lib(['three.min.js','GLTFLoader.js','OBJLoader.js','PLYLoader.js','STLLoader.js']);const H=(B.me||{}).height;if(!H){msg.textContent='Enter your height first: the scan is scaled to it.';return}
   const obj=await parseScan(name,buf);obj.updateMatrixWorld(true);
   const geos=[];obj.traverse(o=>{if(o.geometry){const gg=o.geometry.clone();gg.applyMatrix4(o.matrixWorld);geos.push({g:gg,pts:o.isPoints})}});
   if(!geos.length)throw new Error('No geometry in that file');
@@ -757,25 +763,27 @@ async function measureScan(name,buf){
   geos.forEach(x=>x.g.applyMatrix4(N));
   let sx=0,sz2=0,n=0;for(const x of geos){const a=x.g.attributes.position.array;for(let i=0;i<a.length;i+=3)if(a[i+1]>0.55*H&&a[i+1]<0.7*H){sx+=a[i];sz2+=a[i+2];n++}}
   if(n){const tr=new THREE.Matrix4().makeTranslation(-sx/n,0,-sz2/n);geos.forEach(x=>x.g.applyMatrix4(tr))}
-  const pts=slicer(geos,H),flat=y=>pts(y).flat();
+  const pts=VIEW3D.slicer(geos.map(x=>({pos:x.g.attributes.position.array,idx:x.g.index&&x.g.index.array,pts:x.pts})),H),flat=y=>pts(y).flat();
   const range=(a,b,f,pick)=>{let best=null;for(let y=a*H;y<=b*H;y+=0.5){const v=circAt(pts,y,pick);if(v&&(best==null||f(v,best)))best=v}return best};
   let crotch=null;for(let y=0.53*H;y>0.36*H;y-=0.4){const mid=flat(y).filter(q=>Math.abs(q[0])<0.8);let lo=1e9,hi=-1e9;for(const q of mid){lo=Math.min(lo,q[1]);hi=Math.max(hi,q[1])}if(!mid.length||hi-lo<6){crotch=y;break}}
   const chest=(()=>{let best=null;for(let y=0.66*H;y<=0.75*H;y+=0.5){const cl=pts(y);if(cl.length<3)continue;const c=centre(cl);if(c&&c.length>8){const v=hull(c);if(best==null||v>best)best=v}}return best})();
   const hipHalf=(()=>{const c=centre(pts(crotch?crotch+8:0.5*H));return c?Math.max(...c.map(q=>Math.abs(q[0]))):0.12*H})();
   const m={chest,waist:range(0.57,0.66,(a,b)=>a<b,centre),hip:range(Math.max(0.46,(crotch||0)/H+0.03),0.56,(a,b)=>a>b,centre),inseam:crotch,
    thigh:crotch?(()=>{const p=pts(crotch-3).filter(c=>c[0][0]<hipHalf*0.9).flat().filter(q=>q[0]>0);return p.length>8?hull(p):null})():null};
+  const span=(c,i)=>Math.max(...c.map(q=>q[i]))-Math.min(...c.map(q=>q[i])),shape=[];
+  for(let t=.47;t<=.72;t+=.025){const c=centre(pts(t*H));if(c&&c.length>8&&span(c,0)>15)shape.push([t,Math.min(1.1,Math.max(.5,span(c,1)/span(c,0)))])}
   const rows=Object.entries(m).filter(([,v])=>v).map(([k,v])=>[k,Math.round(v)]);
   if(!rows.length){msg.textContent='Could not find body measurements in this scan.';return}
   msg.textContent='From the scan: '+rows.map(([k,v])=>k+' '+v+' cm').join(', ')+'. These are estimates; check them with a tape.';
   $('#scanMeas').innerHTML='<button type="button" id="useScan" style="margin-top:8px">Use these</button>';
-  $('#useScan').onclick=()=>{for(const[k,v]of rows){if(k==='chest')(B.tee=B.tee||{}).chest=v;else(B.pants=B.pants||{})[k]=v}saveBody();fillBody();$('#scanMeas').innerHTML='';msg.textContent='Saved to your measurements.'};
+  $('#useScan').onclick=()=>{for(const[k,v]of rows){if(k==='chest')(B.tee=B.tee||{}).chest=v;else(B.pants=B.pants||{})[k]=v}B.shape=shape;saveBody();fillBody();$('#scanMeas').innerHTML='';msg.textContent='Saved to your measurements.'};
  }catch(e){msg.textContent='Could not read the scan: '+(e&&e.message||e)}
 }
 
 /* ---------- clothes ---------- */
 let gEdit=null;
 const RATE={tight:'Too tight',good:'Good',loose:'Too loose'};
-const zonesOf=g=>isTop(g.cat)?['chest',g.v.chest&&'belly','shoulder','length',g.v.sleeve>=40&&'sleeve'].filter(k=>k&&(k==='belly'||g.v[k])):['waist','hip','thigh','pantlen','inseam'].filter(k=>g.v[k]);
+const zonesOf=g=>isTop(g.cat)?['chest',g.v.chest&&'belly','shoulder','length',(g.v.sleeve>=40||g.v.sleeve&&g.cat!=='top')&&'sleeve'].filter(k=>k&&(k==='belly'||g.v[k])):['waist','hip','thigh','pantlen','inseam'].filter(k=>g.v[k]);
 // Stored before any rating exists, so it is an honest test of the verdicts.
 function predict(g){
  const r=evalFit({...g,cut:bodyFor(g.cat).pref},g.v,null,Object.values(S.garments).filter(x=>x.id!==g.id)),p={};
@@ -854,7 +862,8 @@ $('#check').addEventListener('input',e=>{const t=e.target;
  else return;saveDraft()});
 $('#check').addEventListener('change',e=>{const t=e.target;
  if(t.id==='iCat'){const was=isTop(I.cat);I.cat=t.value;I.cut=bodyFor(I.cat).pref;if(was!==isTop(I.cat)){I.chart={cols:isTop(I.cat)?['length','chest','shoulder','sleeve']:['waist','hip','thigh','pantlen','opening'],flat:{},rows:[],v2:true}}fillItem()}
- else if(t.id==='iCut')I.cut=t.value;else if(t.id==='iStretch')I.stretch=t.value;else if(t.id==='iElastic'){I.elastic=t.checked;drawQc()}
+ else if(t.id==='iCut')I.cut=t.value;else if(t.id==='allSizes'||t.id==='ghost'){draw3d();return}
+ else if(t.id==='iStretch')I.stretch=t.value;else if(t.id==='iElastic'){I.elastic=t.checked;drawQc()}
  else if(t.dataset.col!=null){const i=+t.dataset.col,old=I.chart.cols[i];I.chart.cols[i]=t.value;delete I.chart.flat[t.value];I.chart.rows.forEach(r=>{r.v[t.value]=r.v[old];delete r.v[old]});drawChart()}
  else if(t.dataset.flat)I.chart.flat[t.dataset.flat]=t.value===''?null:t.value==='1';
  else if(t.id==='fChart'){const f=t.files[0];t.value='';if(f)readChart(f);return}
@@ -864,6 +873,7 @@ $('#check').addEventListener('click',e=>{const t=e.target.closest('button,[data-
  if(t.classList.contains('drop')){const z=t.id==='zChart'?'chart':'photo';if(active===z)$(z==='chart'?'#fChart':'#fPhoto').click();else setActive(z);return}
  if(t.dataset.size!=null){sel=+t.dataset.size;drawQc();refresh();return}
  if(t.dataset.setflat){I.chart.flat[t.dataset.setflat]=t.dataset.v==='1';drawChart();refresh();saveDraft();return}
+ if(t.dataset.turn){view.turn(+t.dataset.turn);return}
  if(t.dataset.tab){setTab(t.dataset.tab);return}
  if(t.dataset.del!=null){I.chart.rows.splice(+t.dataset.del,1);drawChart();chartZone();refresh();saveDraft();return}
  switch(t.id){
